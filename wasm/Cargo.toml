@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 description = "WebAssembly/HTML5 browser frontend bindings for zzt-port (ADR 0071)"
 license = "MIT"
+repository = "https://github.com/duhubz/zzt-rust"
 
 # Standalone workspace so native `scripts/check.sh` and `cargo build --release --locked`
 # at the repository root remain completely independent of `wasm-bindgen` / `wasm-pack`.

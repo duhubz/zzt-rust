@@ -9,6 +9,11 @@ resume `.SAV` games, and edit boards in a native IBM EGA graphical window, a
 classic terminal UI on Windows, macOS, and Linux, or directly in your browser
 via **[GitHub Pages](https://duhubz.github.io/zzt-rust/)**.
 
+> **Note:** This project was built with AI assistance and verified against
+> [The Reconstruction of ZZT](https://github.com/asiekierka/reconstruction-of-zzt)
+> and genuine `ZZT.EXE` 3.2 under DOSBox-X (see
+> [Fidelity & Verification](#fidelity--verification)).
+
 ## Features
 
 - **Native graphical EGA window (default):** Pure-Rust `winit` + `softbuffer`

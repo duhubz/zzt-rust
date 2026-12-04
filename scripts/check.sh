@@ -78,7 +78,7 @@ elif [ -f Cargo.toml ]; then
   run "lint" cargo clippy --all-targets --all-features -- -D warnings
   run "typecheck" cargo check --all-targets --all-features
   run "test" cargo test --all-features --quiet
-run "reference coverage" cargo run --quiet --example check_reference_coverage
+  run "reference coverage" cargo run --quiet --example check_reference_coverage
   run "build" cargo build --all-features
 elif [ -f AGENTS.md ] && grep -q "<PROJECT_NAME>" AGENTS.md; then
   echo "==> scaffold check"

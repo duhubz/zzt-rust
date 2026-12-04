@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 description = "A modern, cross-platform port of the 1991 DOS game ZZT"
+license = "MIT"
+repository = "https://github.com/duhubz/zzt-rust"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
