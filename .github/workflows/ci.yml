@@ -36,7 +36,7 @@ jobs:
       - name: Package release artifact
         run: |
           mkdir -p stage/zzt-port-linux-x86_64 dist
-          cp target/release/zzt-port README.md LICENSE NOTICE assets/ZZT.DAT \
+          cp target/release/zzt-port README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
             reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-port-linux-x86_64/
           cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-port-linux-x86_64/
           tar -C stage -czf dist/zzt-port-linux-x86_64.tar.gz zzt-port-linux-x86_64
@@ -77,6 +77,8 @@ jobs:
             "LICENSE"
             "NOTICE"
             "assets/ZZT.DAT"
+            "assets/TOWN.ZZT"
+            "assets/TOWN.HI"
             "reference/reconstruction-of-zzt/RES/DEMO.ZZT"
           )
           Copy-Item -Path $releaseFiles -Destination stage/zzt-port-windows-x86_64/
@@ -113,7 +115,7 @@ jobs:
       - name: Package release artifact
         run: |
           mkdir -p stage/zzt-port-macos-aarch64 dist
-          cp target/release/zzt-port README.md LICENSE NOTICE assets/ZZT.DAT \
+          cp target/release/zzt-port README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
             reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-port-macos-aarch64/
           cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-port-macos-aarch64/
           tar -C stage -czf dist/zzt-port-macos-aarch64.tar.gz zzt-port-macos-aarch64

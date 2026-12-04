@@ -63,7 +63,7 @@ jobs:
         run: |
           NAME="zzt-port-${TAG}-${TARGET}"
           mkdir -p "stage/${NAME}" dist
-          cp "target/release/${BIN}" README.md LICENSE NOTICE assets/ZZT.DAT \
+          cp "target/release/${BIN}" README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
             reference/reconstruction-of-zzt/RES/DEMO.ZZT "stage/${NAME}/"
           cp reference/reconstruction-of-zzt/DOC/*.HLP "stage/${NAME}/"
           tar -C stage -czf "dist/${NAME}.tar.gz" "${NAME}"
@@ -84,6 +84,8 @@ jobs:
             "LICENSE"
             "NOTICE"
             "assets/ZZT.DAT"
+            "assets/TOWN.ZZT"
+            "assets/TOWN.HI"
             "reference/reconstruction-of-zzt/RES/DEMO.ZZT"
           )
           Copy-Item -Path $releaseFiles -Destination "stage/$name/"

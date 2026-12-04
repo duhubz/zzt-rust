@@ -108,8 +108,10 @@ Place `.ZZT` world files (such as *Town of ZZT* or community worlds from the
 path directly on the command line. (The browser player bundles `DEMO.ZZT` and
 supports dragging and dropping any `.ZZT`, `.SAV`, or `.JSON` file.)
 
-The native release archives also include the MIT-licensed `DEMO.ZZT` sample
-world and `ZZT.DAT` help resources. Start it with `zzt-port DEMO.ZZT`.
+The native release archives include the shareware `TOWN.ZZT` world and its
+`TOWN.HI` score table, plus the MIT-licensed Reconstruction `DEMO.ZZT`, `ZZT.DAT`,
+and help resources. `zzt-port` starts with `TOWN`; run `zzt-port DEMO.ZZT` to
+play the demo world.
 
 ```sh
 # Open the default world from zzt.cfg (or TOWN.ZZT) in a graphical EGA window

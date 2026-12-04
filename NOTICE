@@ -12,6 +12,11 @@ Portions of this project are derived from or informed by The Reconstruction of Z
 The native release archives include `DEMO.ZZT`, `ZZT.DAT`, and the Reconstruction
 help resources under the MIT License.
 
+The native release archives also include unmodified `TOWN.ZZT` and `TOWN.HI`
+files from the ZZT 3.2 shareware distribution, Copyright 1991 Epic MegaGames.
+These files are not public domain; their inclusion follows the maintainer's
+confirmed shareware distribution rights.
+
 The Reconstruction of ZZT is licensed under the MIT License:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
