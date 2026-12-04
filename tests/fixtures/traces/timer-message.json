@@ -1,0 +1,43 @@
+{
+  "name": "timer-message",
+  "world": "DEMO.ZZT",
+  "board": 2,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [17, 3],
+  "events": [
+    {"tick": 1, "key": "Down"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "a16aeee7b1870c05537dda98f86981646f57168a584c2be534f06deb0324a345",
+        "state": "467eb29857604fecd72ff5fc000f2573439677f4464c0efbf8a1ca5ee2c120f6"
+      }
+    },
+    {
+      "tick": 1,
+      "regions": ["board", "message"],
+      "state": true,
+      "expected": {
+        "board": "aad9408960c111af51ab7681291d9dc50b7cb74ede60dc205a524351686efe07",
+        "message": "65bea86697a0ec57af449a95b33bbdc3c7b5079f480ac61cb2d16f75ca9d84e0",
+        "state": "bacfdc9910c34deae4551f91eded4e03fd359dfcc33e61ca4f39876ca1d4f8f5"
+      }
+    },
+    {
+      "tick": 3,
+      "regions": ["board", "message"],
+      "state": true,
+      "expected": {
+        "board": "af1646a6e2ffe8d1027f315939ec5112095c7664b371767a187fa3120489ee8b",
+        "message": "cffd5da8424fa0b5be7002a96753dd4bb7f7d52aafa0a155312c62a6ba569bb2",
+        "state": "c2bdfc50296af954551295ee459c69729204828a0ef9b60bdd2b9b569c1e2cb2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "timer-star",
+  "world": "TIMER.ZZT",
+  "board": 0,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 12],
+  "events": [],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "b088ca5ae00439fb26ca4909be4cd0e36e5cc817fa4f45df0bfd81b250f4bc29",
+        "state": "51f6ef71fb10aff8dadc25f7cc42c6f495917b3f1a2291ab064a4ed744c3fd3d"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "5d1e34596e075c287a2a07d18478ad119258639cee98650d123d0c3c51a77a63",
+        "state": "51e30e41b609ec408b72b81efc64ffecd648fc9e319c5b97e67989c301dfb2ec"
+      }
+    }
+  ]
+}

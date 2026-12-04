@@ -1,0 +1,5 @@
+# Round 0 B5: a bad direction reached through `/`, `?`, and `/` at EOF.
+# DOS: the `/`-with-CR object rewinds and errors again every tick, so its
+# DataPos stays 0; `?` and the end-of-data `/` stop at DataPos -1.
+key Right     # unpause and move the player
+wait 2 20     # DOS: 2 s; port: 20 cycles, enough for the cycle-1 objects

@@ -1,0 +1,24 @@
+{
+  "name": "demo-oop-text",
+  "world": "DEMO.ZZT",
+  "board": 11,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [19, 14],
+  "events": [
+    {"tick": 1, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 3,
+      "regions": ["board", "text_window"],
+      "state": true,
+      "expected": {
+        "board": "2fe87570b13c86507d40cbe7bfa6cf0393baf93125ae4ec3027330fdbe786d30",
+        "text_window": "abd2315f1ddd4043ec65eecc9b4f586617cd1ce0957ffa3fd743281303d1a69d",
+        "state": "1d92f339fa8745e6fd152b95747223a708a991687292c05cf1da7c6dc1e8b74b"
+      }
+    }
+  ]
+}

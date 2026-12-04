@@ -1,0 +1,30 @@
+{
+  "name": "stat-duplicator",
+  "world": "DUP.ZZT",
+  "board": 0,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 12],
+  "events": [],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "0e33df8245cb34aa2fa5e4e89da221111436b067ca26b266a9be03e4961bb912",
+        "state": "893c2a36849b4b799f014a4cb404261627582c6cafe7195825a1d7d8edbd8195"
+      }
+    },
+    {
+      "tick": 16,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "3693824a655480cdbc9c5853368fb6be5fed0d742866d62da1bbe583d05d912f",
+        "state": "e3424d1ab998cc105e3300af63089bbcd4c4a05de9f04f79a5a8552d7318301f"
+      }
+    }
+  ]
+}

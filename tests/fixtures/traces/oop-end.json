@@ -1,0 +1,30 @@
+{
+  "name": "oop-end",
+  "world": "DEMO.ZZT",
+  "board": 11,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 12],
+  "events": [],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "7fc1dca742f8fdef842523b1897e03bb683094491a0fcbfc179eccdc9f9eaa43",
+        "state": "83569411089cc40cb3e27280c6068bf2dfef3d92e1e08baa67fa98b229663527"
+      }
+    },
+    {
+      "tick": 3,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "876aa7a2bc4217dba69714a715636a51c1fb1788be167a2f4de4ae2672f1d012",
+        "state": "b9d03ae2178eec0a58e25b625b7b4aa375d400b1ac0090f111e9af24a09a9e5f"
+      }
+    }
+  ]
+}

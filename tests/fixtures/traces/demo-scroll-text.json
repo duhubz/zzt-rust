@@ -1,0 +1,22 @@
+{
+  "name": "demo-scroll-text",
+  "world": "DEMO.ZZT",
+  "board": 2,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [17, 11],
+  "events": [
+    {"tick": 1, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 1,
+      "regions": ["board", "text_window"],
+      "expected": {
+        "board": "48182e4198e8c23bc1a19d5948d26b3d2597397da774be06ce45665fc1abf89f",
+        "text_window": "e430c5b8db1eebd8a766916b979387f8b8289645fc9e1e69323c8f187345e7a5"
+      }
+    }
+  ]
+}

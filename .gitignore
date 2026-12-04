@@ -1,0 +1,44 @@
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.dist
+
+node_modules/
+dist/
+build/
+out/
+coverage/
+.cache/
+target/
+mutants.out/
+mutants.out.old/
+test-worlds/
+extras/differential/build/
+extras/differential/dumps/
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+*.log
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+
+extras/dos-save-check/work/
+
+# Generated WebAssembly browser package (`sh scripts/build-wasm.sh`)
+web/pkg/
+
+# Editor `!` help-file saves default to the process CWD when a test forgets to
+# pin `Editor::working_directory`; never commit one from the repo root.
+/EDITOR.HLP

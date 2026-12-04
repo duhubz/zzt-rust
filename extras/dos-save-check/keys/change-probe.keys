@@ -1,0 +1,3 @@
+# Item 5: the second #change's bad tile after a prior #change set argTile2.
+key Right
+wait 2 60

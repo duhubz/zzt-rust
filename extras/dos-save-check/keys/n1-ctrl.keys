@@ -1,0 +1,4 @@
+# Round 1 N1 control: close the window. The walker reaches the east edge (60,6).
+key Right
+key Escape
+wait 15 400

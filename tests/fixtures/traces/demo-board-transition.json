@@ -1,0 +1,22 @@
+{
+  "name": "demo-board-transition",
+  "world": "DEMO.ZZT",
+  "board": 1,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [39, 13],
+  "events": [
+    {"tick": 1, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 1,
+      "regions": ["board", "sidebar"],
+      "expected": {
+        "board": "3c9ca48349e1f1a8bae219312630ebbcf3ed89f8e85cc1de766c1a2c85aa613c",
+        "sidebar": "93e4eed3786eda6ff64899bd63f394b55d91856cad5c11cb2e0babdf385d662c"
+      }
+    }
+  ]
+}

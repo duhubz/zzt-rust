@@ -1,0 +1,40 @@
+{
+  "name": "demo-title-move",
+  "world": "DEMO.ZZT",
+  "board": 0,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [46, 17],
+  "events": [
+    {"tick": 1, "key": "Right"},
+    {"tick": 2, "key": "Up"},
+    {"tick": 3, "key": "Right"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board", "sidebar"],
+      "expected": {
+        "board": "53228d8b2ab23ac70a7949cc33523141fb5a1d5552e874523fce66809f71fe3f",
+        "sidebar": "49d081aaacad513dffae0268c64191ce58d2e7e83e019c21c196122c1ad52040"
+      }
+    },
+    {
+      "tick": 1,
+      "regions": ["board", "sidebar"],
+      "expected": {
+        "board": "546a07183e2a862628fac112652b0ac8a1b667acef01a3e6a52931c1f3329857",
+        "sidebar": "49d081aaacad513dffae0268c64191ce58d2e7e83e019c21c196122c1ad52040"
+      }
+    },
+    {
+      "tick": 3,
+      "regions": ["board", "sidebar"],
+      "expected": {
+        "board": "206fd6cd30d834c1224f1d430c7af4736c5625188160df79efa55f1313ae85d0",
+        "sidebar": "49d081aaacad513dffae0268c64191ce58d2e7e83e019c21c196122c1ad52040"
+      }
+    }
+  ]
+}

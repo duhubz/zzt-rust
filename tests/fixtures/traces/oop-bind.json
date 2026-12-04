@@ -1,0 +1,30 @@
+{
+  "name": "oop-bind",
+  "world": "CAVES.ZZT",
+  "board": 4,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [4, 25],
+  "events": [],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "6377f6020bc5953727dc16f5858d35c324b87426fbb627b718de0748e6783fbe",
+        "state": "4270a668d2dd327c2223ab9b0b6a60108c44f0f2a2098ed2ebef726d31129e6c"
+      }
+    },
+    {
+      "tick": 4,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "0c7aaf840b2c56127b175d87b036924a9c2a4f8ae5dcd1b14e2b49007f87303f",
+        "state": "2a714a4acefe0404937703d61a33b24ff2bf588919bc3c7ddfa1fcf71b11c849"
+      }
+    }
+  ]
+}

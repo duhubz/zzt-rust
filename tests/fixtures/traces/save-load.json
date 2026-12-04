@@ -1,0 +1,41 @@
+{
+  "name": "save-load",
+  "world": "CAVES.ZZT",
+  "board": 14,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [20, 22],
+  "events": [
+    {"tick": 1, "key": "Right"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "dd6dbc3af336274bd102879526747ad0b092d6d5a346b3ec6687d18bd05fc0dd",
+        "state": "17138ec784aab70e28f9a677fe40a9eed49ae8aa282fd46c3e3ff9d9344c2202"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "340e9d498b9b3d4ac3c8969647ed1f8f39c209962437a0f62fb8c58416496cf2",
+        "state": "41f78a7c2a33d601b8f18d0098aa6ece471f011877846e0a3c671829a4b25e15"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "340e9d498b9b3d4ac3c8969647ed1f8f39c209962437a0f62fb8c58416496cf2",
+        "state": "41f78a7c2a33d601b8f18d0098aa6ece471f011877846e0a3c671829a4b25e15"
+      }
+    }
+  ]
+}

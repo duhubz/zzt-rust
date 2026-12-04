@@ -1,0 +1,28 @@
+[package]
+name = "zzt-port"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A modern, cross-platform port of the 1991 DOS game ZZT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+# Desktop-only native window, terminal, and audio-device backends (ADR 0071).
+# Keeping these out of `wasm32` builds lets the core ZZT engine, CP437 EGA
+# renderer, CRT scanlines, and PC-speaker synth compile cleanly to WebAssembly.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = "0.15"
+crossterm = "0.28"
+gilrs = "0.11"
+ratatui = "0.29"
+softbuffer = "0.4"
+winit = "0.30"
+
+# Direct binding to ALSA's error-handler hook so a headless/SSH session does
+# not print ALSA diagnostics to stderr (DIV-037, ADR 0028 amendment). The crate
+# is already in the tree through `cpal`'s ALSA backend.
+[target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "dragonfly", target_os = "netbsd"))'.dependencies]
+alsa-sys = "0.3"

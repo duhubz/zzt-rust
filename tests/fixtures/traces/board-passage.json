@@ -1,0 +1,32 @@
+{
+  "name": "board-passage",
+  "world": "DEMO.ZZT",
+  "board": 1,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [39, 13],
+  "events": [
+    {"tick": 1, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "cd71ec6efeaae131c979439e3561763a4b6dece32ee5a38769ed32a0b13d3b8f",
+        "state": "a2ed63b80da33ddc68f2b7c70ae40890b7c0f66c92398036030f0f1666c62147"
+      }
+    },
+    {
+      "tick": 1,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "3c9ca48349e1f1a8bae219312630ebbcf3ed89f8e85cc1de766c1a2c85aa613c",
+        "state": "05b10f3f0772499dae88d36b9d0ebc7ab5d3edc3fb33e26b566fe6a96b8dfa68"
+      }
+    }
+  ]
+}

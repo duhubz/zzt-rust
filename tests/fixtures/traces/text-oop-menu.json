@@ -1,0 +1,43 @@
+{
+  "name": "text-oop-menu",
+  "world": "DEMO.ZZT",
+  "board": 11,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [19, 14],
+  "events": [
+    {"tick": 1, "key": "Up"},
+    {"tick": 4, "key": "Esc"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "90bec79a45586dbfb6335e9ca2cdfa4662957327aad0a290f2940900035ffdf3",
+        "state": "2930b5acee033d0ca8524bed5eb67be191e4c455f28d554697d2273e2d21f26b"
+      }
+    },
+    {
+      "tick": 3,
+      "regions": ["board", "text_window"],
+      "state": true,
+      "expected": {
+        "board": "2fe87570b13c86507d40cbe7bfa6cf0393baf93125ae4ec3027330fdbe786d30",
+        "text_window": "abd2315f1ddd4043ec65eecc9b4f586617cd1ce0957ffa3fd743281303d1a69d",
+        "state": "1d92f339fa8745e6fd152b95747223a708a991687292c05cf1da7c6dc1e8b74b"
+      }
+    },
+    {
+      "tick": 5,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "12ec22c4b79bb81d7a83875913ee9a9ba9a0d762c0582a613baa57c61e4aff7e",
+        "state": "0027447aa42ee2b8f5f559cc387ea2d3b585620b8ec3c87aa17e53ad42cca930"
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "timer-blink-wall",
+  "world": "DEMO.ZZT",
+  "board": 6,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [38, 14],
+  "events": [],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "1a92f9a3078239f0afb959cbfdf639cad1da08f2806cd3d699d3fdb6176698b1",
+        "state": "aea807313c5d9be8d70fbc209fcdc8ccba64c3c681ce8f60b50851e6b48daba8"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "d65ac0ac9c9be89336bb46cb29a1afd1422166a03657e2c8018afde22907cb58",
+        "state": "e4356f0cd103fbeccf5415a22208812694a065495752a7c831a06d424d186ff3"
+      }
+    },
+    {
+      "tick": 6,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "b2a00ef22b2a77a75f3d0d7c4c8ba6c6964d054803cf19a23bbfd3b418224a85",
+        "state": "442211d61eb069fbddc2f95d25a441e31a53863ef13b9ac9152f626411383dc0"
+      }
+    }
+  ]
+}

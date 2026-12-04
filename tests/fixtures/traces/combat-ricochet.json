@@ -1,0 +1,41 @@
+{
+  "name": "combat-ricochet",
+  "world": "ARENA.ZZT",
+  "board": 0,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 10],
+  "events": [
+    {"tick": 1, "key": "Shift+Right"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "978c0c69abea70c1b9c52c4379975658ed046301ceaebfa0041ef8fc8fbd6bfe",
+        "state": "f06ea668ef13d4276fa6364f60a80fb23e0808d7c660bf94d655b2674f260c22"
+      }
+    },
+    {
+      "tick": 4,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "79c8f52f575917c65a2a76c27528de772723af67b10dbcb43961008624267a34",
+        "state": "7635943864c3f29eb89d68661f15d1eefb018841c086209cd4b50e29df4c842e"
+      }
+    },
+    {
+      "tick": 6,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "5ee5cbd5c607a12d98ec0cc6b96dac219fb37f49e6a67379ade6ec4eb4e17c69",
+        "state": "ab50817350170cc92953d0ff529cd21fe2fab415aab1cfa888b67be993309035"
+      }
+    }
+  ]
+}

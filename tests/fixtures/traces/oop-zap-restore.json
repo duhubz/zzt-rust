@@ -1,0 +1,42 @@
+{
+  "name": "oop-zap-restore",
+  "world": "CITY.ZZT",
+  "board": 8,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 11],
+  "events": [
+    {"tick": 1, "key": "Up"},
+    {"tick": 4, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "f41daef30278e38bc5896d0fe54639ba82a67e83a8779942eadd440d03817eb2",
+        "state": "a2d1a037e3897cb9d6894045408a6422091764d4e5a56445989921c5bddc4229"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "6dc7802fa28e2388c85baf3025fb6f6fdc199b29ec6f5b6bb27d5fcd6e3cb529",
+        "state": "cb3f4d9b938c6fedbd2575c81687335f890d1c2450f437c14eb77e31d5fe97b9"
+      }
+    },
+    {
+      "tick": 5,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "e2d5dc2be0d40b55c30acf5d003f64db1d07ec9049766cb2e010ebc817581531",
+        "state": "5202acdbeb8e2ba354305624a1c63d9185effc312921893b61404c003296115a"
+      }
+    }
+  ]
+}

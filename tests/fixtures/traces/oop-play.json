@@ -1,0 +1,41 @@
+{
+  "name": "oop-play",
+  "world": "DEMO.ZZT",
+  "board": 11,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [19, 10],
+  "events": [
+    {"tick": 1, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "b587ebf05750c2c144585d629cd22d4a005a1ded575a7398faa2642e15b9be89",
+        "state": "6e61290c15dd5fec063174c0089ffaee9a155d0f479a2e1c416095ed29fa9a53"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "39971e387bbeb05da3a13ef841897712a581a628eb4759843ae910e1e73d6f7b",
+        "state": "0ca7457e8f3b00c8eee5aa670f6562df716adec22e15fe7d2291b704a5b6e8e2"
+      }
+    },
+    {
+      "tick": 4,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "ccfb303570c630ca8114259609c3a08de747b795684245bdae1a9c723decb068",
+        "state": "66ddbef08eb8fff8432a8834d2ad508091cad9b05baeb640268c839bd669285b"
+      }
+    }
+  ]
+}

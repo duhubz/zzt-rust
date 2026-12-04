@@ -1,0 +1,32 @@
+{
+  "name": "textid-play",
+  "world": "TEXTID.ZZT",
+  "board": 0,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 11],
+  "events": [
+    {"tick": 1, "key": "Up"}
+  ],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "bab54e4d84955ef3711ad6944a5627cd8887987e1817eb9fb17dfa35b129308c",
+        "state": "5d01987c8c0ead789f77e4ce3545406ba3b2fe3f1db5db28f709c0d8558c789d"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "bab54e4d84955ef3711ad6944a5627cd8887987e1817eb9fb17dfa35b129308c",
+        "state": "dd532cc4001ef6aba342a9b98fb93ffb1630e0c983eba4b1e615c703c622b03a"
+      }
+    }
+  ]
+}

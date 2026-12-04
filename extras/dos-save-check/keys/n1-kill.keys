@@ -1,0 +1,6 @@
+# Round 1 N1: pick the Kill link. DOS ends the shifted walker at (20,6).
+key Right     # unpause and move the player; the talker opens its window
+key Down
+key Down      # cursor on "Kill"
+key Return
+wait 15 400   # DOS: 15 s; port: 400 cycles

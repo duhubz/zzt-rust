@@ -1,0 +1,39 @@
+{
+  "name": "rng-lion",
+  "world": "RNG.ZZT",
+  "board": 0,
+  "seed": 12345,
+  "tick": 0,
+  "speed": 4,
+  "player": [30, 12],
+  "events": [],
+  "checkpoints": [
+    {
+      "tick": 0,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "bbadf7558bf198c5bd5f6fc80eee86ab3c2c7a027c120da48fba61a2ea957989",
+        "state": "d46d9a2b5a592b08a2a753081e801981ec3d8f9565661d1a25a1da3308ce6b92"
+      }
+    },
+    {
+      "tick": 1,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "e76a6bf687abfc4a9c2cb930ed7791ccc0308471eb00ad58466f9e229646deb7",
+        "state": "470541a4fed6709c364af41af18d7654f6be0b7f258ffe60c16664fbb6770130"
+      }
+    },
+    {
+      "tick": 2,
+      "regions": ["board"],
+      "state": true,
+      "expected": {
+        "board": "7cf1954ae9df62e526321ae7cf1379caa0b8cbd2b2b6c332c997b424552db62f",
+        "state": "6074d12da8c628c6912fa7a621128d1608fbcdeb11561c4a7b568a80ba29b05e"
+      }
+    }
+  ]
+}

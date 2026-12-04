@@ -1,0 +1,4 @@
+# DIV-123: values above i16::MAX through #GIVE. DOS's TP Val decides whether
+# 65537 wraps to 1 or stays 0/-1.
+key Right
+wait 2 20

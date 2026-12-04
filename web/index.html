@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>zzt-port — ZZT 3.2 Browser Player</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Crect width='12' height='12' fill='%230000aa'/%3E%3Crect x='3' y='1' width='6' height='9' fill='%23ffffff'/%3E%3Crect x='2' y='2' width='8' height='7' fill='%23ffffff'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%230000aa'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%230000aa'/%3E%3Crect x='4' y='6' width='4' height='1' fill='%230000aa'/%3E%3Crect x='5' y='7' width='2' height='1' fill='%230000aa'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="toolbar">
+        <div class="brand">
+          <span class="brand-title">ZZT-PORT</span>
+          <span class="brand-sub">ZZT 3.2 · IBM EGA 640×350 · WebAssembly</span>
+        </div>
+
+        <div class="toolbar-groups">
+          <div class="group">
+            <button id="btn-open" class="primary" type="button" title="Load a .ZZT world, .SAV game, or .JSON world">
+              Open File
+            </button>
+            <button id="btn-demo" type="button" title="Reload bundled DEMO.ZZT">Demo</button>
+            <button id="btn-save" type="button" title="Download current game as a DOS-compatible .SAV file">
+              Save .SAV
+            </button>
+            <button id="btn-json" type="button" title="Export current world snapshot as readable JSON">
+              Export JSON
+            </button>
+            <input id="file-input" type="file" accept=".zzt,.ZZT,.sav,.SAV,.json,.JSON" hidden />
+          </div>
+
+          <div class="group">
+            <label class="ctrl">
+              Aspect
+              <select id="sel-aspect" title="Display aspect ratio">
+                <option value="crt">4:3 CRT</option>
+                <option value="native">Native (640×350)</option>
+              </select>
+            </label>
+            <label class="ctrl">
+              Scanlines
+              <select id="sel-scanlines" title="CRT horizontal scanline intensity">
+                <option value="off">Off</option>
+                <option value="light">Light</option>
+                <option value="strong">Strong</option>
+              </select>
+            </label>
+            <label class="ctrl">
+              Video
+              <select id="sel-video" title="CGA color or DOS monochrome">
+                <option value="color">Color</option>
+                <option value="mono">Mono</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="group">
+            <label class="ctrl">
+              Speed
+              <select id="sel-speed" title="ZZT game speed (0 = fastest, 4 = default, 8 = slowest)">
+                <option value="0">0 (Fastest)</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4 (Default)</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8 (Slowest)</option>
+              </select>
+            </label>
+            <button id="btn-sound" type="button" title="Toggle PC-speaker audio (B)">Sound: On</button>
+            <button id="btn-fullscreen" type="button" title="Toggle fullscreen (Alt+Enter)">Fullscreen</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="banner" class="banner" role="status" aria-live="polite"></div>
+
+      <main id="stage" class="stage" tabindex="0" aria-label="ZZT EGA game screen">
+        <canvas id="screen" width="1280" height="960"></canvas>
+        <div class="drop-overlay">Drop .ZZT, .SAV, or .JSON world file to load</div>
+      </main>
+
+      <footer class="footer">
+        <div id="status-line" class="status-line">Loading WebAssembly engine…</div>
+        <div class="controls-hint">
+          <kbd>Arrows</kbd>/<kbd>Numpad</kbd> Move ·
+          <kbd>Shift+Arrow</kbd>/<kbd>Space</kbd> Shoot ·
+          <kbd>T</kbd> Torch ·
+          <kbd>P</kbd> Pause ·
+          <kbd>B</kbd> Sound ·
+          <kbd>S</kbd> Save ·
+          <kbd>H</kbd> Help ·
+          <kbd>?</kbd> Debug ·
+          <kbd>Alt+Enter</kbd> Fullscreen
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
