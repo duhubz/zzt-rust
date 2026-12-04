@@ -95,8 +95,8 @@ jobs:
       - name: Upload release archive
         uses: actions/upload-artifact@v7
         with:
-          name: release-${{ matrix.target }}
-          path: dist/*
+          path: dist/zzt-port-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.archive }}
+          archive: false
           retention-days: 7
 
   publish:
@@ -110,6 +110,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+          skip-decompress: true
 
       - name: Generate SHA-256 checksums
         run: |
