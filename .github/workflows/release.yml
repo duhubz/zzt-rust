@@ -63,7 +63,9 @@ jobs:
         run: |
           NAME="zzt-port-${TAG}-${TARGET}"
           mkdir -p "stage/${NAME}" dist
-          cp "target/release/${BIN}" README.md LICENSE NOTICE "stage/${NAME}/"
+          cp "target/release/${BIN}" README.md LICENSE NOTICE assets/ZZT.DAT \
+            reference/reconstruction-of-zzt/RES/DEMO.ZZT "stage/${NAME}/"
+          cp reference/reconstruction-of-zzt/DOC/*.HLP "stage/${NAME}/"
           tar -C stage -czf "dist/${NAME}.tar.gz" "${NAME}"
 
       - name: Package release archive (Windows)
@@ -76,7 +78,16 @@ jobs:
         run: |
           $name = "zzt-port-$env:TAG-$env:TARGET"
           New-Item -ItemType Directory -Force -Path "stage/$name", dist | Out-Null
-          Copy-Item "target/release/$env:BIN", README.md, LICENSE, NOTICE "stage/$name/"
+          $releaseFiles = @(
+            "target/release/$env:BIN"
+            "README.md"
+            "LICENSE"
+            "NOTICE"
+            "assets/ZZT.DAT"
+            "reference/reconstruction-of-zzt/RES/DEMO.ZZT"
+          )
+          Copy-Item -Path $releaseFiles -Destination "stage/$name/"
+          Copy-Item -Path "reference/reconstruction-of-zzt/DOC/*.HLP" -Destination "stage/$name/"
           Compress-Archive -Path "stage/$name" -DestinationPath "dist/$name.zip" -Force
 
       - name: Upload release archive

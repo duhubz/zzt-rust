@@ -5,6 +5,10 @@
 !.env.template
 !.env.dist
 
+# Local source archives inspected for release assets; do not commit.
+/RecOfZZT.zip
+/zzt.zip
+
 node_modules/
 dist/
 build/

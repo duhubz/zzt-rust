@@ -9,6 +9,9 @@ Portions of this project are derived from or informed by The Reconstruction of Z
     Based on a reconstruction of code from ZZT,
     Copyright 1991 Epic MegaGames, used with permission.
 
+The native release archives include `DEMO.ZZT`, `ZZT.DAT`, and the Reconstruction
+help resources under the MIT License.
+
 The Reconstruction of ZZT is licensed under the MIT License:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
