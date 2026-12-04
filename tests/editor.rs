@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use zzt_port::editor::{
@@ -20,11 +21,16 @@ fn open_with_sidecars(path: &Path) -> Editor {
 }
 
 fn temp_dir() -> PathBuf {
+    static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
+    let seq = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let dir = std::env::temp_dir().join(format!("zzt-port-editor-{}-{nanos}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!(
+        "zzt-port-editor-{}-{nanos}-{seq}",
+        std::process::id()
+    ));
     fs::create_dir_all(&dir).unwrap();
     dir
 }
