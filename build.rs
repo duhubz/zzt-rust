@@ -1,5 +1,5 @@
 //! Embeds the ZZT Player Character icon (white CP437 `0x02` smiley on IBM CGA
-//! dark blue `#0000AA`) into the Windows `zzt-port.exe` binary without adding
+//! dark blue `#0000AA`) into the Windows `zzt-rust.exe` binary without adding
 //! external build dependencies.
 
 use std::env;
@@ -60,7 +60,7 @@ fn main() {
         let res_path = out_dir.join("zzt_player_icon.res");
         let res_bytes = build_win32_res(&dibs);
         fs::write(&res_path, res_bytes).expect("write Win32 .res icon resource");
-        println!("cargo::rustc-link-arg-bin=zzt-port={}", res_path.display());
+        println!("cargo::rustc-link-arg-bin=zzt-rust={}", res_path.display());
     } else if target_env == "gnu" {
         let ico_path = out_dir.join("zzt_player.ico");
         let rc_path = out_dir.join("zzt_player.rc");
@@ -80,7 +80,7 @@ fn main() {
             .status()
             && status.success()
         {
-            println!("cargo::rustc-link-arg-bin=zzt-port={}", obj_path.display());
+            println!("cargo::rustc-link-arg-bin=zzt-rust={}", obj_path.display());
         }
     }
 }

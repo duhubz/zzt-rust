@@ -7,6 +7,10 @@ description = "A modern, cross-platform port of the 1991 DOS game ZZT"
 license = "MIT"
 repository = "https://github.com/duhubz/zzt-rust"
 
+[[bin]]
+name = "zzt-rust"
+path = "src/main.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

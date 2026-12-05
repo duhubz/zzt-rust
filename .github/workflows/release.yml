@@ -17,15 +17,15 @@ jobs:
           - os: ubuntu-latest
             target: linux-x86_64
             archive: tar.gz
-            bin: zzt-port
+            bin: zzt-rust
           - os: windows-latest
             target: windows-x86_64
             archive: zip
-            bin: zzt-port.exe
+            bin: zzt-rust.exe
           - os: macos-latest
             target: macos-aarch64
             archive: tar.gz
-            bin: zzt-port
+            bin: zzt-rust
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -61,7 +61,7 @@ jobs:
           TARGET: ${{ matrix.target }}
           BIN: ${{ matrix.bin }}
         run: |
-          NAME="zzt-port-${TAG}-${TARGET}"
+          NAME="zzt-rust-${TAG}-${TARGET}"
           mkdir -p "stage/${NAME}" dist
           cp "target/release/${BIN}" README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
             reference/reconstruction-of-zzt/RES/DEMO.ZZT "stage/${NAME}/"
@@ -76,7 +76,7 @@ jobs:
           TARGET: ${{ matrix.target }}
           BIN: ${{ matrix.bin }}
         run: |
-          $name = "zzt-port-$env:TAG-$env:TARGET"
+          $name = "zzt-rust-$env:TAG-$env:TARGET"
           New-Item -ItemType Directory -Force -Path "stage/$name", dist | Out-Null
           $releaseFiles = @(
             "target/release/$env:BIN"
@@ -95,7 +95,7 @@ jobs:
       - name: Upload release archive
         uses: actions/upload-artifact@v7
         with:
-          path: dist/zzt-port-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.archive }}
+          path: dist/zzt-rust-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.archive }}
           archive: false
           retention-days: 7
 

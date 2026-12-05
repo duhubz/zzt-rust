@@ -35,16 +35,16 @@ jobs:
 
       - name: Package release artifact
         run: |
-          mkdir -p stage/zzt-port-linux-x86_64 dist
-          cp target/release/zzt-port README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
-            reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-port-linux-x86_64/
-          cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-port-linux-x86_64/
-          tar -C stage -czf dist/zzt-port-linux-x86_64.tar.gz zzt-port-linux-x86_64
+          mkdir -p stage/zzt-rust-linux-x86_64 dist
+          cp target/release/zzt-rust README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
+            reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-rust-linux-x86_64/
+          cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-rust-linux-x86_64/
+          tar -C stage -czf dist/zzt-rust-linux-x86_64.tar.gz zzt-rust-linux-x86_64
 
       - name: Upload Linux binary
         uses: actions/upload-artifact@v7
         with:
-          path: dist/zzt-port-linux-x86_64.tar.gz
+          path: dist/zzt-rust-linux-x86_64.tar.gz
           archive: false
           retention-days: 14
 
@@ -70,9 +70,9 @@ jobs:
       - name: Package release artifact
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path stage/zzt-port-windows-x86_64, dist | Out-Null
+          New-Item -ItemType Directory -Force -Path stage/zzt-rust-windows-x86_64, dist | Out-Null
           $releaseFiles = @(
-            "target/release/zzt-port.exe"
+            "target/release/zzt-rust.exe"
             "README.md"
             "LICENSE"
             "NOTICE"
@@ -81,14 +81,14 @@ jobs:
             "assets/TOWN.HI"
             "reference/reconstruction-of-zzt/RES/DEMO.ZZT"
           )
-          Copy-Item -Path $releaseFiles -Destination stage/zzt-port-windows-x86_64/
-          Copy-Item -Path "reference/reconstruction-of-zzt/DOC/*.HLP" -Destination stage/zzt-port-windows-x86_64/
-          Compress-Archive -Path stage/zzt-port-windows-x86_64 -DestinationPath dist/zzt-port-windows-x86_64.zip -Force
+          Copy-Item -Path $releaseFiles -Destination stage/zzt-rust-windows-x86_64/
+          Copy-Item -Path "reference/reconstruction-of-zzt/DOC/*.HLP" -Destination stage/zzt-rust-windows-x86_64/
+          Compress-Archive -Path stage/zzt-rust-windows-x86_64 -DestinationPath dist/zzt-rust-windows-x86_64.zip -Force
 
       - name: Upload Windows binary
         uses: actions/upload-artifact@v7
         with:
-          path: dist/zzt-port-windows-x86_64.zip
+          path: dist/zzt-rust-windows-x86_64.zip
           archive: false
           retention-days: 14
 
@@ -114,15 +114,15 @@ jobs:
 
       - name: Package release artifact
         run: |
-          mkdir -p stage/zzt-port-macos-aarch64 dist
-          cp target/release/zzt-port README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
-            reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-port-macos-aarch64/
-          cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-port-macos-aarch64/
-          tar -C stage -czf dist/zzt-port-macos-aarch64.tar.gz zzt-port-macos-aarch64
+          mkdir -p stage/zzt-rust-macos-aarch64 dist
+          cp target/release/zzt-rust README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
+            reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-rust-macos-aarch64/
+          cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-rust-macos-aarch64/
+          tar -C stage -czf dist/zzt-rust-macos-aarch64.tar.gz zzt-rust-macos-aarch64
 
       - name: Upload macOS binary
         uses: actions/upload-artifact@v7
         with:
-          path: dist/zzt-port-macos-aarch64.tar.gz
+          path: dist/zzt-rust-macos-aarch64.tar.gz
           archive: false
           retention-days: 14

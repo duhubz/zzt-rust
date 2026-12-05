@@ -90,8 +90,8 @@ cd zzt-rust
 cargo build --release --locked
 ```
 
-The compiled binary is at `target/release/zzt-port` (or
-`target\release\zzt-port.exe` on Windows).
+The compiled binary is at `target/release/zzt-rust` (or
+`target\release\zzt-rust.exe` on Windows).
 
 ### Building the HTML5 / WebAssembly browser player
 
@@ -115,49 +115,49 @@ supports dragging and dropping any `.ZZT`, `.SAV`, or `.JSON` file.)
 
 The native release archives include the shareware `TOWN.ZZT` world and its
 `TOWN.HI` score table, plus the MIT-licensed Reconstruction `DEMO.ZZT`, `ZZT.DAT`,
-and help resources. `zzt-port` starts with `TOWN`; run `zzt-port DEMO.ZZT` to
+and help resources. `zzt-rust` starts with `TOWN`; run `zzt-rust DEMO.ZZT` to
 play the demo world.
 
 ```sh
 # Open the default world from zzt.cfg (or TOWN.ZZT) in a graphical EGA window
-zzt-port
+zzt-rust
 
 # Open a specific world on the title/monitor screen
-zzt-port <world.zzt>
+zzt-rust <world.zzt>
 
 # Start playing directly (skipping the title menu)
-zzt-port --play <world.zzt>
+zzt-rust --play <world.zzt>
 
 # Resume a saved game
-zzt-port <saved-game.sav>
+zzt-rust <saved-game.sav>
 
 # Launch the built-in world editor (optionally on a specific board)
-zzt-port --edit <world.zzt>
-zzt-port --edit <world.zzt> --board 3
+zzt-rust --edit <world.zzt>
+zzt-rust --edit <world.zzt> --board 3
 
 # Jump directly into play on a specific board index
-zzt-port --board 3 <world.zzt>
-zzt-port -b 3 <world.zzt>
+zzt-rust --board 3 <world.zzt>
+zzt-rust -b 3 <world.zzt>
 
 # Export a .ZZT or .SAV world to readable JSON, or build a .ZZT from JSON
-zzt-port --dump-json <world.zzt> > world.json
-zzt-port --from-json world.json rebuilt.zzt
+zzt-rust --dump-json <world.zzt> > world.json
+zzt-rust --from-json world.json rebuilt.zzt
 
 # Run in classic terminal (TUI) mode instead of a graphical window
-zzt-port --tui <world.zzt>
+zzt-rust --tui <world.zzt>
 
 # Override graphical display options from the CLI
-zzt-port --fullscreen --aspect crt --scanlines light <world.zzt>
-zzt-port --windowed --aspect native --scanlines off <world.zzt>
+zzt-rust --fullscreen --aspect crt --scanlines light <world.zzt>
+zzt-rust --windowed --aspect native --scanlines off <world.zzt>
 
 # Open the startup Game Configuration screen before menu/play
-zzt-port --configure [<world.zzt>]
+zzt-rust --configure [<world.zzt>]
 
 # Force a deterministic RNG seed (for reproducible runs)
-zzt-port --seed 12345 <world.zzt>
+zzt-rust --seed 12345 <world.zzt>
 
 # Show full CLI usage
-zzt-port --help
+zzt-rust --help
 ```
 
 ### Controls
