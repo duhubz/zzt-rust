@@ -1983,7 +1983,22 @@ impl BrowserPlayer {
     }
 
     fn drain_screen_events(&mut self) {
-        let hide_tw_box = self.engine.text_window().is_some();
+        if self.engine.text_window().is_none()
+            && !matches!(self.mode, BrowserMode::HelpWindow { .. })
+            && self.saved_window_region.is_some()
+        {
+            // Mirror `PlayUi::drain` (`src/tui/mod.rs:528-534`): restore the
+            // saved board before applying post-window draws if the engine
+            // window already closed.
+            self.restore_text_window_snapshot();
+        }
+        // Mirror `PlayUi::drain` (`src/tui/mod.rs:535-543`): gate writes under
+        // the text-window box on whether a window snapshot is *already* active,
+        // not `engine.text_window().is_some()`. Otherwise tile updates emitted
+        // before a window opens (object movement, `#DIE`, `#BECOME`, `#PUT`,
+        // hyperlink actions, or board changes) would be dropped before
+        // `saved_window_region` captures the board (`SRC/TXTWIND.PAS:108-145`).
+        let hide_tw_box = self.saved_window_region.is_some();
         for event in self.engine.take_screen_events() {
             if hide_tw_box {
                 let x = usize::from(event.x);
@@ -3227,5 +3242,175 @@ mod tests {
                 );
             }
         }
+    }
+
+    // Reference: `TextWindowDrawOpen` snapshots the live screen *after* earlier
+    // draws in the same tick (`SRC/TXTWIND.PAS:108-114`), and `TextWindowDrawClose`
+    // restores that snapshot before `OopSend` / deferred `#DIE` draws
+    // (`SRC/TXTWIND.PAS:129-145`, `SRC/OOP.PAS:844-860`; mirrors `PlayUi::drain`
+    // in `src/tui/mod.rs:525-564`).
+    #[test]
+    fn text_window_preserves_object_death_movement_and_hyperlink_draws() {
+        let mut world = parse_world(DEFAULT_DEMO_ZZT).expect("parse DEMO");
+        world.info.current_board = 1;
+        let empty = Tile {
+            element: crate::engine::E_EMPTY,
+            color: 0,
+        };
+        let make_stat = |x: u8, y: u8, cycle: i16, p1: u8, data: &[u8]| Stat {
+            x,
+            y,
+            step_x: 0,
+            step_y: 0,
+            cycle,
+            p1,
+            p2: 0,
+            p3: 0,
+            follower: -1,
+            leader: -1,
+            under: empty,
+            data_pointer: [0; 4],
+            data_pos: 0,
+            data: data.to_vec(),
+            shared_from: None,
+            unk1: [0; 4],
+            unk2: [0; 4],
+        };
+        let mut board = world.boards[1].clone();
+        board.name = PascalString::new("Window Draw Sync");
+        board.tiles = [[empty; BOARD_WIDTH]; BOARD_HEIGHT];
+
+        // All actors live inside the text-window box (0-based cols 5..55, rows 3..21).
+        // Player at (25, 12) (0-based col 24, row 11)
+        board.tiles[11][24] = Tile {
+            element: E_PLAYER,
+            color: 0x1F,
+        };
+        // Stat 1: dies at (20, 10) on tick 1
+        board.tiles[9][19] = Tile {
+            element: crate::engine::E_OBJECT,
+            color: 0x0C,
+        };
+        // Stat 2: moves east from (22, 10) to (23, 10) on tick 1
+        board.tiles[9][21] = Tile {
+            element: crate::engine::E_OBJECT,
+            color: 0x0A,
+        };
+        // Stat 3: opens a multi-line text window at (24, 10) on the same tick
+        board.tiles[9][23] = Tile {
+            element: crate::engine::E_OBJECT,
+            color: 0x0E,
+        };
+        // Stat 4: hyperlink object at (27, 12) with a gem directly north at (27, 11)
+        board.tiles[10][26] = Tile {
+            element: crate::engine::E_GEM,
+            color: 0x0B,
+        };
+        board.tiles[11][26] = Tile {
+            element: crate::engine::E_OBJECT,
+            color: 0x0D,
+        };
+
+        board.stats = vec![
+            make_stat(25, 12, 1, 0, b""),
+            make_stat(20, 10, 1, b'V', b"@Victim\r#die\r"),
+            make_stat(22, 10, 1, b'M', b"@Mover\r/e\r#end\r"),
+            make_stat(
+                24,
+                10,
+                1,
+                b'S',
+                b"@Speaker\rFirst line\rSecond line\r#end\r",
+            ),
+            make_stat(
+                27,
+                12,
+                1,
+                b'G',
+                b"@Guide\r#end\r:touch\rChoose:\r!go;Remove and vanish\r#end\r:go\r#put n empty\rDone line 1\rDone line 2\r#die\r#end\r",
+            ),
+        ];
+        world.boards = vec![world.boards[0].clone(), board];
+        world.raw_boards.clear();
+        world.board_errors.clear();
+        let bytes = serialize_world(&world).expect("serialize");
+
+        let mut browser =
+            BrowserPlayer::from_world_bytes(&bytes, "SYNC.ZZT", 11).expect("browser load");
+        browser.start_play();
+        browser.step_frame(0.0);
+
+        // Unpause by walking east from (25, 12) to (26, 12); then advance one
+        // play cycle so Stat 1 dies, Stat 2 moves east, and Stat 3 opens a window.
+        browser.key_down(key(BrowserKey::Right));
+        browser.key_up(BrowserKey::Right, false);
+        browser.step_frame(120.0);
+        browser.step_frame(700.0);
+        assert!(
+            browser.text_window_open(),
+            "Speaker should have opened its text window"
+        );
+
+        // Wait for open reveal, close with Enter, and finish close reveal.
+        browser.step_frame(1000.0);
+        browser.key_down(key(BrowserKey::Enter));
+        browser.key_up(BrowserKey::Enter, false);
+        browser.step_frame(1020.0);
+        browser.step_frame(1300.0);
+        assert!(!browser.text_window_open());
+
+        // Stat 1 at (20, 10) must be cleared, Stat 2 must have moved from
+        // (22, 10) to (23, 10) with no ghost left behind at (22, 10).
+        assert_eq!(
+            browser.screen_buf.cells[9][19].glyph, b' ',
+            "dead object at (20, 10) must not ghost after text window closes"
+        );
+        assert_eq!(
+            browser.screen_buf.cells[9][21].glyph, b' ',
+            "moved object origin (22, 10) must not ghost after text window closes"
+        );
+        assert_eq!(
+            browser.screen_buf.cells[9][22].glyph, b'M',
+            "moved object must appear at destination (23, 10)"
+        );
+
+        // Now touch `@Guide` at (27, 12) by pressing Right from (26, 12).
+        browser.key_down(key(BrowserKey::Right));
+        browser.key_up(BrowserKey::Right, false);
+        browser.step_frame(1900.0);
+        assert!(browser.text_window_open(), "Guide menu should open");
+
+        // Wait for open reveal, move down to `!go`, and press Enter.
+        // `:go` runs `#put n empty` (removing the gem at (27, 11)), opens a
+        // follow-up window, and schedules `#die` on `@Guide` at (27, 12).
+        browser.step_frame(2200.0);
+        browser.key_down(key(BrowserKey::Down));
+        browser.key_up(BrowserKey::Down, false);
+        browser.key_down(key(BrowserKey::Enter));
+        browser.key_up(BrowserKey::Enter, false);
+        browser.step_frame(2220.0);
+        // Finish first window close animation + follow-up open animation.
+        browser.step_frame(2450.0);
+        browser.step_frame(2800.0);
+        assert!(
+            browser.text_window_open(),
+            "follow-up window from !go should be open"
+        );
+
+        // Close the follow-up window and let the closing reveal finish.
+        browser.key_down(key(BrowserKey::Enter));
+        browser.key_up(BrowserKey::Enter, false);
+        browser.step_frame(2820.0);
+        browser.step_frame(3100.0);
+        assert!(!browser.text_window_open());
+
+        assert_eq!(
+            browser.screen_buf.cells[10][26].glyph, b' ',
+            "tile removed by `#put n empty` before follow-up window must be cleared"
+        );
+        assert_eq!(
+            browser.screen_buf.cells[11][26].glyph, b' ',
+            "Guide killed by `#die` after follow-up window must be cleared"
+        );
     }
 }
