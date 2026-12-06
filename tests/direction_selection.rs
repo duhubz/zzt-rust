@@ -36,7 +36,7 @@ fn lion_position(engine: &Engine) -> (u8, u8) {
 // (5, 5) steps to (6, 5).
 #[test]
 fn lion_random_direction_steps_right() {
-    let mut engine = lion_engine(7, 0, 0);
+    let mut engine = lion_engine(1, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -48,7 +48,7 @@ fn lion_random_direction_steps_right() {
 // steps left to (4, 5).
 #[test]
 fn lion_random_direction_steps_left() {
-    let mut engine = lion_engine(5, 0, 0);
+    let mut engine = lion_engine(4, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -60,7 +60,7 @@ fn lion_random_direction_steps_left() {
 // yields `deltaY = 1`; the lion steps down to (5, 6).
 #[test]
 fn lion_random_direction_steps_down() {
-    let mut engine = lion_engine(9, 0, 0);
+    let mut engine = lion_engine(8, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -71,7 +71,7 @@ fn lion_random_direction_steps_down() {
 // (SRC/GAME.PAS:1279); the lion steps up to (5, 4).
 #[test]
 fn lion_random_direction_steps_up() {
-    let mut engine = lion_engine(4, 0, 0);
+    let mut engine = lion_engine(7, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -86,7 +86,7 @@ fn lion_random_direction_steps_up() {
 // non-zero `deltaX` skips the vertical branch (:1292-1293).
 #[test]
 fn lion_seek_steps_toward_the_player_on_a_zero_draw() {
-    let mut engine = lion_engine(4, 10, 0);
+    let mut engine = lion_engine(2, 10, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -113,7 +113,7 @@ fn lion_seek_steps_vertically_when_the_random_gate_fails() {
 // inverts it to `+1`, moving the lion right to (6, 5).
 #[test]
 fn lion_seek_flees_right_while_energized() {
-    let mut engine = lion_engine(4, 10, 1);
+    let mut engine = lion_engine(2, 10, 1);
 
     engine.tick_stat(1).unwrap();
 

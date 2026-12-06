@@ -56,8 +56,9 @@ and compiler semantics (16-bit `Integer`, byte wrap, range checking off) are not
 routine rows. They are reviewed here and either pinned by a dedicated test or
 recorded as a divergence:
 
-- `Random` follows the TP7 LCG (`RandSeed * 134775813 + 1`; `Random(Range)` is
-  the high 32 bits of `RandSeed * Range`), pinned by
+- `Random` follows Turbo Pascal 5.5's LCG (`RandSeed * 134775813 + 1`;
+  `Random(Range)` is `(RandSeed >> 16) mod Range`, RUNTIME-CONFIRMED against
+  `ZZT.EXE` 3.2 `1BE1:1150`), pinned by
   `engine::tests::rng::sequence_matches_the_turbo_pascal_lcg`. Reference calls:
   `SRC/ELEMENTS.PAS:90`, `SRC/GAME.PAS:1276-1289`, `SRC/OOP.PAS:143-158`.
 - Byte wrap and `Integer` width are pinned by the element tests that cite the

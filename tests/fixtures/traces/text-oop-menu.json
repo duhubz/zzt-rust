@@ -17,7 +17,7 @@
       "state": true,
       "expected": {
         "board": "90bec79a45586dbfb6335e9ca2cdfa4662957327aad0a290f2940900035ffdf3",
-        "state": "2930b5acee033d0ca8524bed5eb67be191e4c455f28d554697d2273e2d21f26b"
+        "state": "3ad092cd0b26371f39127007a07277b3ed1a552c27aa506a4a753c945f4c37c3"
       }
     },
     {
@@ -27,7 +27,7 @@
       "expected": {
         "board": "2fe87570b13c86507d40cbe7bfa6cf0393baf93125ae4ec3027330fdbe786d30",
         "text_window": "abd2315f1ddd4043ec65eecc9b4f586617cd1ce0957ffa3fd743281303d1a69d",
-        "state": "1d92f339fa8745e6fd152b95747223a708a991687292c05cf1da7c6dc1e8b74b"
+        "state": "02137f69eff580cc151225f1525387e13db0ddbd2d8a6344a89e302510832fc4"
       }
     },
     {
@@ -35,8 +35,8 @@
       "regions": ["board"],
       "state": true,
       "expected": {
-        "board": "12ec22c4b79bb81d7a83875913ee9a9ba9a0d762c0582a613baa57c61e4aff7e",
-        "state": "0027447aa42ee2b8f5f559cc387ea2d3b585620b8ec3c87aa17e53ad42cca930"
+        "board": "1cfa0a1c3c87e47361c99a4b2a0a24390df0881dbeeb79749f007ace34c84770",
+        "state": "e4e0059738b2ffb0eb36e520b8147d1ab016bad2a050982a15092f4a650d1d9f"
       }
     }
   ]

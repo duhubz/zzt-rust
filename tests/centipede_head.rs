@@ -98,7 +98,7 @@ fn centipede_head_random_turns_when_stopped() {
     let mut board = board_with_player(10, 5);
     add_head(&mut board, 5, 5, 0, 0, 0, 0);
     let mut engine = Engine::from_board(board, common::world_info());
-    engine.state_mut().rng = Rng::new(3);
+    engine.state_mut().rng = Rng::new(4);
 
     engine.tick_stat(1).unwrap();
 
@@ -132,7 +132,7 @@ fn centipede_head_random_turn_scales_the_draw() {
     let mut board = board_with_player(10, 5);
     add_head(&mut board, 5, 5, 1, 0, 0, 2);
     let mut engine = Engine::from_board(board, common::world_info());
-    engine.state_mut().rng = Rng::new(141);
+    engine.state_mut().rng = Rng::new(12);
 
     engine.tick_stat(1).unwrap();
 
@@ -184,7 +184,7 @@ fn centipede_head_blocked_vertical_turn_uses_the_scaled_random() {
     add_head(&mut board, 5, 5, 0, 1, 0, 0);
     set_tile(&mut board, 5, 6, E_SOLID, 0x0F);
     let mut engine = Engine::from_board(board, common::world_info());
-    engine.state_mut().rng = Rng::new(2);
+    engine.state_mut().rng = Rng::new(1);
 
     engine.tick_stat(1).unwrap();
 

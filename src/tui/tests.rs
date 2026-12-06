@@ -587,11 +587,11 @@ fn loading_a_world_consumes_one_tick_randomization_in_dos() {
     );
     assert!(engine.enter_monitor());
 
-    // Seed 12345's first `Random(100)` is 38; the second is 28 (computed
-    // independently from the TP7 LCG, not with `Rng`).
+    // Seed 12345's first `Random(100)` is 54; the second is 63 (computed
+    // independently from the TP 5.5 LCG, not with `Rng`).
     assert_eq!(
         engine.state().tick,
-        38,
+        54,
         "DOS draws once on the GamePlayLoop entry"
     );
 }
@@ -3210,9 +3210,9 @@ fn title_modal_freezes_the_monitor_tick_until_the_loop_reenters() {
     engine.refresh_monitor();
     assert_eq!(engine.tile(x, y).expect("stat-0 tile").element, E_MONITOR);
     assert!(monitor_ticks(Screen::Menu, &menu, &engine));
-    // Seed 12345's second `Random(100)` is 28 (computed independently from the
-    // TP7 LCG, not with `Rng`), matching the play-entry randomization.
-    assert_eq!(engine.state().tick, 28);
+    // Seed 12345's second `Random(100)` is 63 (computed independently from the
+    // TP 5.5 LCG, not with `Rng`), matching the play-entry randomization.
+    assert_eq!(engine.state().tick, 63);
     let _ = std::fs::remove_dir_all(&directory);
 }
 

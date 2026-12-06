@@ -79,15 +79,15 @@ pub enum PlayerMove {
     OutOfBounds,
 }
 
-/// Random source matching Turbo Pascal 7's `Random`.
+/// Random source matching Turbo Pascal 5.5's `Random` (`ZZT.EXE` 3.2).
 ///
-/// Turbo Pascal's `RandSeed` is a 32-bit LCG
-/// (`RandSeed := RandSeed * 134775813 + 1`) and `Random(Range)` returns the
-/// high 32 bits of `RandSeed * Range` (the `System` unit's `Random`, which
-/// Free Pascal's TP-compatible implementation reproduces with the same
-/// constants). The reference calls `Random(...)` in `SRC/ELEMENTS.PAS`,
-/// `SRC/GAME.PAS`, and `SRC/OOP.PAS`, so the sequence must match for a given
-/// seed.
+/// Turbo Pascal 5.5's `RandSeed` is a 32-bit LCG
+/// (`RandSeed := RandSeed * 134775813 + 1`) and `Random(Range)` returns
+/// `(RandSeed >> 16) mod Range` (16-bit unsigned `DIV BX` remainder, verified
+/// directly from `ZZT.EXE` 3.2 `1BE1:1150` and live `DUNGEONS.ZZT` traces;
+/// matches `src/audio.rs::tp_random`). The reference calls `Random(...)` in
+/// `SRC/ELEMENTS.PAS`, `SRC/GAME.PAS`, and `SRC/OOP.PAS`, so the sequence must
+/// match `ZZT.EXE` 3.2 for a given seed.
 ///
 /// The reference `Randomize`s the seed from the DOS timer once at startup
 /// (`SRC/ZZT.PAS:146`). The binary uses [`Rng::from_clock`] for normal play;
@@ -137,7 +137,7 @@ impl Rng {
             return 0;
         }
         self.state = self.state.wrapping_mul(134_775_813).wrapping_add(1);
-        ((u64::from(self.state) * u64::from(max as u16)) >> 32) as i16
+        (((self.state >> 16) as u16) % (max as u16)) as i16
     }
 }
 

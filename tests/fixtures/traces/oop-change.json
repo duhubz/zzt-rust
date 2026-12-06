@@ -16,7 +16,7 @@
       "state": true,
       "expected": {
         "board": "4d8618f4a377c76737a2681fbc29c8284afd061ced843352021acf25692aca8d",
-        "state": "81cc136a93e039d0a91c049f35e74f5dd23dec9d1aee99a7ce996c9b7e3d4a46"
+        "state": "f9e0420c3d6df28040ee397eece59cf34ea185d3bfe63f253ba209d4a405f529"
       }
     },
     {
@@ -25,7 +25,7 @@
       "state": true,
       "expected": {
         "board": "c270bbacc6be1aa5cb343cbeea08a66c03daf7283bf263aae59b05a80bb58f29",
-        "state": "b2985e49ee5811a663061267c42d2319ab04e6428206a4fe328c019dd863d4d5"
+        "state": "cd295d3c2ec804f74f4d2dc2d2d369b2861a36289f95187bcc9e7e9be07c15ee"
       }
     }
   ]

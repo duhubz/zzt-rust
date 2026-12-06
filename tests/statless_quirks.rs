@@ -132,6 +132,13 @@ fn statless_bomb_touch_activates_stats_minus_one_p1() {
         !events.iter().any(|event| event.x == 4 && event.y == 5),
         "BoardDrawTile(0, 1) must not redraw the statless bomb at (5, 6)"
     );
+    assert!(
+        events.iter().any(|event| event.x == 15
+            && event.y == 3
+            && event.appearance.glyph == b' '
+            && event.appearance.attribute == 0x00),
+        "BoardDrawTile(0, 1) calls VideoWriteText(255, 0) which wraps to screen cell (15, 3)"
+    );
 
     assert_eq!(
         board_cell(engine.state(), 5, 6).unwrap().glyph,

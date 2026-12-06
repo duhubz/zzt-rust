@@ -124,7 +124,7 @@ fn lion_seeks_and_moves_up_the_players_column() {
     let mut board = board_with_player(5, 1);
     add_stat(&mut board, 5, 5, E_LION, stat(5, 5, 2, 0, 0));
     let mut engine = Engine::from_board(board, world_info());
-    engine.state_mut().rng = Rng::new(33);
+    engine.state_mut().rng = Rng::new(17);
 
     engine.tick_stat(1).unwrap();
 
@@ -232,7 +232,7 @@ fn shark_seeks_onto_the_water_above_the_players_column() {
     set_tile(&mut board, 5, 4, E_WATER, 0x0F);
     add_stat(&mut board, 5, 5, E_SHARK, stat(5, 5, 3, 0, 0));
     let mut engine = Engine::from_board(board, world_info());
-    engine.state_mut().rng = Rng::new(33);
+    engine.state_mut().rng = Rng::new(17);
 
     engine.tick_stat(1).unwrap();
 

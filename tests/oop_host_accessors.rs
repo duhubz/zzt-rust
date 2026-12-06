@@ -181,7 +181,7 @@ fn walk_rnd_uses_the_shared_rng() {
     board.stats[1].step_x = 0;
     board.stats[1].step_y = 0;
     let mut engine = Engine::from_board(board, world_info());
-    engine.state_mut().rng = Rng::new(22);
+    engine.state_mut().rng = Rng::new(32);
 
     engine.tick_stat(1).expect("object tick");
 

@@ -9,10 +9,11 @@ use super::state::{
     TORCH_DX, TORCH_DY, TouchOutcome,
 };
 use super::{
-    E_AMMO, E_BOARD_EDGE, E_BOMB, E_BOULDER, E_BREAKABLE, E_BULLET, E_DOOR, E_EMPTY, E_ENERGIZER,
-    E_FAKE, E_FOREST, E_GEM, E_INVISIBLE, E_KEY, E_NORMAL, E_OBJECT, E_PASSAGE, E_PLAYER, E_SCROLL,
-    E_SLIDER_EW, E_SLIDER_NS, E_SLIME, E_STAR, E_TORCH, E_TRANSPORTER, E_WATER, element_def,
-    is_damaging, is_destructible, is_pushable, is_walkable, score_value,
+    CellAppearance, E_AMMO, E_BOARD_EDGE, E_BOMB, E_BOULDER, E_BREAKABLE, E_BULLET, E_DOOR,
+    E_EMPTY, E_ENERGIZER, E_FAKE, E_FOREST, E_GEM, E_INVISIBLE, E_KEY, E_NORMAL, E_OBJECT,
+    E_PASSAGE, E_PLAYER, E_SCROLL, E_SLIDER_EW, E_SLIDER_NS, E_SLIME, E_STAR, E_TORCH,
+    E_TRANSPORTER, E_WATER, ScreenEvent, element_def, is_damaging, is_destructible, is_pushable,
+    is_walkable, score_value,
 };
 
 impl EngineState {
@@ -675,6 +676,41 @@ impl EngineState {
                     }
                     None if self.dummy_stat.p1 == 0 => {
                         self.dummy_stat.p1 = 9;
+                        // `ElementBombTouch` calls `BoardDrawTile(Board.Stats[-1].X,
+                        // Board.Stats[-1].Y)` = `BoardDrawTile(0, 1)`
+                        // (`SRC/ELEMENTS.PAS:587`). `Board.Tiles[0][1]` is
+                        // `TileBoardEdge = (1, 0)` and `VideoWriteTextCO80` takes
+                        // `byte` coordinates (`SRC/VIDEO.PAS:56-68`), so
+                        // `VideoWriteText(byte(0 - 1), byte(1 - 1), ...)` =
+                        // `VideoWriteText(255, 0, ...)` writes cell index
+                        // `0 * 80 + 255 = 255`, i.e. 0-based screen `(15, 3)`.
+                        let visible = !self.board.info.is_dark
+                            || (self.info.torch_ticks > 0 && {
+                                let (px, py) = self.player_position();
+                                let dx = i32::from(px);
+                                let dy = i32::from(py - 1);
+                                dx * dx + dy * dy * 2 < i32::from(TORCH_DIST_SQR)
+                            });
+                        let appearance = if visible {
+                            CellAppearance {
+                                glyph: b' ',
+                                attribute: 0x00,
+                                text: false,
+                                text_white: false,
+                            }
+                        } else {
+                            CellAppearance {
+                                glyph: 176,
+                                attribute: 0x07,
+                                text: false,
+                                text_white: false,
+                            }
+                        };
+                        self.record_screen(ScreenEvent {
+                            x: 15,
+                            y: 3,
+                            appearance,
+                        });
                         // ElementBombTouch (SRC/ELEMENTS.PAS:589).
                         self.queue_sound(4, &[48, 1, 53, 1, 64, 1, 69, 1, 80, 1]);
                         self.display_message(200, "Bomb activated!");

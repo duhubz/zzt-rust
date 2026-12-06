@@ -78,7 +78,7 @@ function Random(Range: integer): integer;
 \t\tif Range <= 0 then
 \t\t\tRandom := 0
 \t\telse
-\t\t\tRandom := integer((int64(s) * int64(Range)) shr 32);
+\t\t\tRandom := integer((s shr 16) mod word(Range));
 \tend;
 
 """

@@ -562,6 +562,65 @@ fn duplicator_player_front_passage_teleports_with_the_player_delta() {
     assert_eq!(koopo.cycle, 27);
 }
 
+// RUNTIME-CONFIRMED against genuine ZZT.EXE 3.2 (`KOOPO2.ZZT`): when the Koopo
+// duplicator tail overwrites an `E_OBJECT` stat at the same index on the
+// destination board (`SRC/ELEMENTS.PAS:1002-1006`, DIV-124), `sync_stats` must
+// not clobber the overwritten `P1` and `Cycle` back from the stale OOP mirror.
+#[test]
+fn duplicator_koopo_tail_persists_when_destination_stat_is_an_object() {
+    let mut first = board_with_player(4, 5);
+    first.info.start_player_x = 4;
+    first.info.start_player_y = 5;
+    let mut duplicator = stat(5, 5, 1, 5, 0);
+    duplicator.step_x = 1;
+    add_stat(&mut first, 5, 5, E_DUPLICATOR, duplicator);
+    let mut passage = stat(6, 5, 0, 2, 0);
+    passage.p3 = 1;
+    add_stat(&mut first, 6, 5, E_PASSAGE, passage);
+
+    let mut second = board_with_player(30, 12);
+    second.info.start_player_x = 30;
+    second.info.start_player_y = 12;
+    let mut victim = stat(20, 10, 5, b'A', 0);
+    victim.data = b"@Victim\r#end\r".to_vec();
+    add_stat(&mut second, 20, 10, E_OBJECT, victim);
+    add_stat(&mut second, 10, 10, E_PASSAGE, stat(10, 10, 0, 2, 0));
+
+    let world = World {
+        info: world_info(),
+        boards: vec![first, second],
+        trailing: Vec::new(),
+        raw_boards: Vec::new(),
+        board_errors: Vec::new(),
+    };
+    let mut engine = Engine::new(&world).unwrap();
+    engine.tick_stat(1).unwrap();
+
+    assert_eq!(engine.info().current_board, 1);
+    let victim_stat = &engine.board().stats[1];
+    assert_eq!(victim_stat.p1, 0, "Koopo tail cleared object P1");
+    assert_eq!(
+        victim_stat.cycle, 27,
+        "Koopo tail set object Cycle = (9-0)*3"
+    );
+    let victim_obj = engine.object(1).expect("object mirror at stat 1");
+    assert_eq!(victim_obj.ch, 0);
+    assert_eq!(victim_obj.cycle, 27);
+
+    // Unpause and advance to tick 25: the object must NOT tick on its old
+    // cycle 5 (`25 % 5 == 0`), because its live cycle is now 27.
+    engine.unpause();
+    engine.state_mut().tick = 20;
+    for _ in 0..5 {
+        engine.tick().unwrap();
+    }
+    assert_eq!(
+        engine.board().stats[1].data_pos,
+        0,
+        "object must not have executed on old cycle 5"
+    );
+}
+
 // Reference: the duplicator front touch uses the player's `InputDeltaX/Y`, not
 // the duplicator's `StepX/StepY` (`SRC/ELEMENTS.PAS:973-975`), and a pushable
 // front runs `ElementPushableTouch` (`SRC/ELEMENTS.PAS:1843-1857`). Here the

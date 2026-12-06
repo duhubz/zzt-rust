@@ -134,13 +134,14 @@ Durable implementation traps and environment requirements for maintainers.
   first completed cycle increments it. Tests can force a seed with
   `Engine::seed_rng`, set `state_mut().tick` directly, or use `tick_stat` when
   cycle timing must be ignored (DIV-104, ADR 0052 amendment).
-- `Rng` mirrors Turbo Pascal 7's `Random`: `RandSeed := RandSeed * 134775813 + 1`
-  and `Random(Range)` is the high 32 bits of `RandSeed * Range` (multiply-high,
-  not `mod`). Keep the sequence identical for a given seed. Normal play seeds
-  from the system clock (`Rng::from_clock`, the stand-in for `Randomize` at
-  `SRC/ZZT.PAS:146`); `--seed <n>` and `Engine::seed_rng` force a seed for tests
-  and traces, and `Engine::rng_seed` records the live seed. Pinned by
-  `engine::tests::rng::sequence_matches_the_turbo_pascal_lcg`,
+- `Rng` mirrors Turbo Pascal 5.5's `Random` (`ZZT.EXE` 3.2 `1BE1:1150`):
+  `RandSeed := RandSeed * 134775813 + 1` and `Random(Range)` is
+  `(RandSeed >> 16) mod Range` (16-bit unsigned `DIV BX` remainder, matching
+  `src/audio.rs::tp_random`). Keep the sequence identical for a given seed.
+  Normal play seeds from the system clock (`Rng::from_clock`, the stand-in for
+  `Randomize` at `SRC/ZZT.PAS:146`); `--seed <n>` and `Engine::seed_rng` force a
+  seed for tests and traces, and `Engine::rng_seed` records the live seed.
+  Pinned by `engine::tests::rng::sequence_matches_the_turbo_pascal_lcg`,
   `seed_rng_sets_the_live_seed_and_the_tick_phase`, and
   `unpause_randomizes_the_tick_and_sets_is_save`; the reference call
   sites include `SRC/ELEMENTS.PAS:90`, `SRC/GAME.PAS:1276-1289`, and

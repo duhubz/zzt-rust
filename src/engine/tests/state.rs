@@ -186,9 +186,9 @@ fn refresh_monitor_restores_the_monitor_tile_and_clears_the_message() {
     assert_eq!(engine.tile(x, y).expect("stat-0 tile").element, E_MONITOR);
     assert!(engine.message_state().is_none());
     // Reference: each `GamePlayLoop` entry runs `CurrentTick := Random(100)`
-    // (`SRC/GAME.PAS:1515`); seed 12345's second `Random(100)` is 28 (computed
-    // independently from the TP7 LCG, not with `Rng`).
-    assert_eq!(engine.state().tick, 28);
+    // (`SRC/GAME.PAS:1515`); seed 12345's second `Random(100)` is 63 (computed
+    // independently from the TP 5.5 LCG, not with `Rng`).
+    assert_eq!(engine.state().tick, 63);
     assert_eq!(engine.state().board.stats.len(), engine.objects().len());
 }
 
@@ -276,19 +276,19 @@ fn codered_title_board_shows_the_message_and_credits_window() {
 // Reference: `GamePlayLoop` sets `CurrentTick := Random(100)` on every entry
 // (`SRC/GAME.PAS:1515`), so play start reseeds the cycle phase instead of
 // leaking the title-board phase (DIV-104, ADR 0052 amendment). The expected
-// values are computed independently from the TP7 LCG, not with `Rng`.
+// values are computed independently from the TP 5.5 LCG, not with `Rng`.
 #[test]
 fn begin_play_randomizes_the_tick_phase_from_the_rng() {
     let mut engine = Engine::from_board(board_with_player(), empty_info());
     engine.seed_rng(12345);
     assert!(engine.enter_monitor());
-    assert_eq!(engine.state().tick, 38, "first Random(100) for seed 12345");
+    assert_eq!(engine.state().tick, 54, "first Random(100) for seed 12345");
     engine.tick_monitor().expect("monitor tick");
     engine.tick_monitor().expect("monitor tick");
-    assert_eq!(engine.state().tick, 40);
+    assert_eq!(engine.state().tick, 56);
 
     engine.begin_play();
-    assert_eq!(engine.state().tick, 28, "second Random(100) for seed 12345");
+    assert_eq!(engine.state().tick, 63, "second Random(100) for seed 12345");
 }
 
 // Reference: `GameTitleLoop` passes `boardChanged` to `GamePlayLoop`, which

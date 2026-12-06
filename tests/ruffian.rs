@@ -41,7 +41,7 @@ fn ruffian_step(engine: &Engine) -> (i16, i16) {
 // `deltaX = 1` (SRC/GAME.PAS:1276). The ruffian stays at (5, 5) with step (1, 0).
 #[test]
 fn ruffian_stopped_rolls_a_direction() {
-    let mut engine = ruffian_engine(15, 5, 5, 0, 0, 0, 0);
+    let mut engine = ruffian_engine(5, 5, 5, 0, 0, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -52,10 +52,10 @@ fn ruffian_stopped_rolls_a_direction() {
 // Reference: a ruffian already stepping takes the else branch and moves to
 // `X + StepX, Y + StepY` when the target is walkable (SRC/ELEMENTS.PAS:146-154).
 // It is unaligned with the player at (1, 1), so the seek gate at :142 does not
-// fire; seed 15's post-move `Random(17) = 8` stops it after moving down.
+// fire; seed 17's post-move `Random(17) = 8` stops it after moving down.
 #[test]
 fn ruffian_vertically_stepping_moves_instead_of_rolling() {
-    let mut engine = ruffian_engine(15, 5, 5, 0, 1, 0, 0);
+    let mut engine = ruffian_engine(17, 5, 5, 0, 1, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -64,12 +64,12 @@ fn ruffian_vertically_stepping_moves_instead_of_rolling() {
 }
 
 // Reference: the idle turn gate is `(P2 + 8) <= Random(17)`
-// (SRC/ELEMENTS.PAS:135), so equality turns. With `P2 = 1`, seed 17 draws
+// (SRC/ELEMENTS.PAS:135), so equality turns. With `P2 = 1`, seed 81 draws
 // `Random(17) = 9`; `P1 = 0` fails the intelligence roll and
 // `CalcDirectionRnd` draws `Random(3) = 2`, setting step (1, 0) without moving.
 #[test]
 fn ruffian_idle_turn_at_the_threshold() {
-    let mut engine = ruffian_engine(17, 5, 5, 0, 0, 0, 1);
+    let mut engine = ruffian_engine(81, 5, 5, 0, 0, 0, 1);
 
     engine.tick_stat(1).unwrap();
 
@@ -79,10 +79,10 @@ fn ruffian_idle_turn_at_the_threshold() {
 
 // Reference: `(P2 + 8) <= Random(17)` is false when the draw is below the
 // threshold, so the idle ruffian keeps step (0, 0) (SRC/ELEMENTS.PAS:135). With
-// `P2 = 0`, seed 10 draws `Random(17) = 5`.
+// `P2 = 0`, seed 19 draws `Random(17) = 7`.
 #[test]
 fn ruffian_idle_does_not_turn_below_the_threshold() {
-    let mut engine = ruffian_engine(10, 5, 5, 0, 0, 0, 0);
+    let mut engine = ruffian_engine(19, 5, 5, 0, 0, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -91,13 +91,13 @@ fn ruffian_idle_does_not_turn_below_the_threshold() {
 }
 
 // Reference: the idle intelligence roll is `if P1 >= Random(9)` then seek else
-// random (SRC/ELEMENTS.PAS:136-139). With `P1 = 8`, seed 29 draws
-// `Random(17) = 15` (turn) and `Random(9) = 0`, so the seek branch runs; the
+// random (SRC/ELEMENTS.PAS:136-139). With `P1 = 8`, seed 2 draws
+// `Random(17) = 16` (turn) and `Random(9) = 5`, so the seek branch runs; the
 // ruffian is at (5, 5) and the player at (1, 1), and `Random(2) = 1` leaves
 // `deltaX = 0`, so `Signum(1 - 5) = -1` sets step (0, -1).
 #[test]
 fn ruffian_intelligence_roll_selects_seek() {
-    let mut engine = ruffian_engine(29, 5, 5, 0, 0, 8, 0);
+    let mut engine = ruffian_engine(2, 5, 5, 0, 0, 8, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -108,10 +108,10 @@ fn ruffian_intelligence_roll_selects_seek() {
 // Reference: a stepping ruffian re-seeks only when it shares the player's row
 // or column and the random gate passes (SRC/ELEMENTS.PAS:142). The ruffian at
 // (5, 5) is unaligned with the player at (1, 1), so it keeps step (1, 0) and
-// moves right to (6, 5); seed 1's post-move `Random(17) = 0` keeps the step.
+// moves right to (6, 5); seed 19's post-move `Random(17) = 7` keeps the step.
 #[test]
 fn ruffian_unaligned_stepper_keeps_its_step() {
-    let mut engine = ruffian_engine(1, 5, 5, 1, 0, 8, 0);
+    let mut engine = ruffian_engine(19, 5, 5, 1, 0, 8, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -121,7 +121,7 @@ fn ruffian_unaligned_stepper_keeps_its_step() {
 
 // Reference: the alignment term is `(Y = Board.Stats[0].Y) or
 // (X = Board.Stats[0].X)` (SRC/ELEMENTS.PAS:142). The ruffian shares the
-// player's column, so the seek runs; with `Random(9) = 0` the gate passes, and
+// player's column, so the seek runs; with `Random(9) = 4` the gate passes, and
 // `CalcDirectionSeek` turns step (0, 1) into (0, -1) (SRC/GAME.PAS:1289-1293),
 // moving the ruffian up to (5, 4). The post-move `Random(17) = 3` is below the
 // `P2 + 8` threshold, so the step survives (SRC/ELEMENTS.PAS:151-154).
@@ -132,7 +132,7 @@ fn ruffian_aligned_stepper_seeks_on_the_shared_column() {
     ruffian.step_y = 1;
     add_stat(&mut board, 5, 5, E_RUFFIAN, ruffian);
     let mut engine = Engine::from_board(board, world_info());
-    engine.state_mut().rng = Rng::new(1);
+    engine.state_mut().rng = Rng::new(3);
 
     engine.tick_stat(1).unwrap();
 
@@ -165,7 +165,7 @@ fn ruffian_forward_probe_uses_the_step_row() {
 // `Random(17) = 8` after the ruffian moves right to (6, 5).
 #[test]
 fn ruffian_post_move_rest_at_the_threshold() {
-    let mut engine = ruffian_engine(15, 5, 5, 1, 0, 0, 0);
+    let mut engine = ruffian_engine(17, 5, 5, 1, 0, 0, 0);
 
     engine.tick_stat(1).unwrap();
 
@@ -174,11 +174,11 @@ fn ruffian_post_move_rest_at_the_threshold() {
 }
 
 // Reference: the same `(P2 + 8) <= Random(17)` gate keeps the step when the
-// draw is below the threshold (SRC/ELEMENTS.PAS:151). With `P2 = 0`, seed 10
-// draws `Random(17) = 5` after the ruffian moves right to (6, 5).
+// draw is below the threshold (SRC/ELEMENTS.PAS:151). With `P2 = 0`, seed 19
+// draws `Random(17) = 7` after the ruffian moves right to (6, 5).
 #[test]
 fn ruffian_post_move_keeps_stepping_below_the_threshold() {
-    let mut engine = ruffian_engine(10, 5, 5, 1, 0, 0, 0);
+    let mut engine = ruffian_engine(19, 5, 5, 1, 0, 0, 0);
 
     engine.tick_stat(1).unwrap();
 

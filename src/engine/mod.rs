@@ -781,8 +781,13 @@ impl Engine {
                         // resulting board's stat (`ELEMENTS.PAS:1002`, `1006`).
                         if let Some(stat) = self.state.board.stats.get_mut(stat_id) {
                             let p2 = stat.p2;
+                            let new_cycle = (9 - p2 as i16) * 3;
                             stat.p1 = 0;
-                            stat.cycle = (9 - p2 as i16) * 3;
+                            stat.cycle = new_cycle;
+                            if let Some(object) = self.objects.get_mut(stat_id) {
+                                object.ch = 0;
+                                object.cycle = new_cycle;
+                            }
                         }
                         if result == PlayerMove::Moved {
                             input.delta_x = 0;
@@ -809,11 +814,22 @@ impl Engine {
                 // (`SRC/ELEMENTS.PAS:1002-1006`).
                 if let Some(stat) = self.state.board.stats.get_mut(stat_id) {
                     let p2 = stat.p2;
+                    let new_cycle = (9 - p2 as i16) * 3;
                     let (alias_x, alias_y) = (stat.x as i16, stat.y as i16);
                     if reset_p1 {
                         stat.p1 = 0;
                     }
-                    stat.cycle = (9 - p2 as i16) * 3;
+                    stat.cycle = new_cycle;
+                    // Keep the OOP mirror in sync so `sync_stats` at the end of
+                    // `tick_stat_with_input` does not clobber the Koopo tail
+                    // write when `Board.Stats[statId]` is an `E_OBJECT`
+                    // (`SRC/ELEMENTS.PAS:1002-1006`, DIV-124).
+                    if let Some(object) = self.objects.get_mut(stat_id) {
+                        if reset_p1 {
+                            object.ch = 0;
+                        }
+                        object.cycle = new_cycle;
+                    }
                     if had_touch {
                         self.state.draw_board_tile(alias_x, alias_y);
                     }
