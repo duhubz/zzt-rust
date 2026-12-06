@@ -1,0 +1,14 @@
+# Deterministic probe script for dbx_oracle.py `run`.
+#
+# The guest stops at the calibrated per-cycle breakpoint. Each command acts on
+# the current stop; `wait N` resumes and stops N more times. `pin` writes
+# RandSeed/CurrentTick through the DS offsets in addresses.json, so an
+# RNG-driven world becomes reproducible.
+#
+# Adjust the seed/tick to match the port run you are comparing against (the
+# port's trace/state dump records the live seed and CurrentTick).
+pin 12345 0
+wait 1
+capture first
+wait 10
+capture tick10

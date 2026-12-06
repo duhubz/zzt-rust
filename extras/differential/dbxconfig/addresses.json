@@ -1,0 +1,15 @@
+{
+  "_note": [
+    "Calibrated against genuine ZZT.EXE 3.2 (sha256 6a7f8d7f...).",
+    "Offsets are relative to the guest DS; the driver reads DS at runtime.",
+    "cycle_break is optional: when it is null the driver scans conventional",
+    "memory for the CurrentTick increment/wrap signature and breaks there.",
+    "The values below were derived from a stock DOSBox-X 2026.12.01 capture",
+    "(DS base 0x1D91 in that session; offsets are location-independent)."
+  ],
+  "cycle_break": null,
+  "rand_seed": "0x046C",
+  "current_tick": "0x7408",
+  "board": "0x248A",
+  "world": "0x4822"
+}

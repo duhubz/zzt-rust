@@ -249,6 +249,27 @@ dumps live under `test-worlds/dos/`, `extras/differential/build/dos-run/`, and
 `extras/differential/dumps/dos/`. The driver, config template, wrappers, test,
 and docs are committed.
 
+### Deterministic ZZT.EXE oracle (`dbxdebug`)
+
+`extras/differential/dbx_oracle.py` is the optional next step beyond the MCP
+oracle: it drives the original `ZZT.EXE` 3.2 through
+`lokkju/dosbox-x-remotedebug` (branch `remotedebug`) and `dbxdebug`, so it can
+break on a code address, pin `RandSeed`/`CurrentTick`, step one game cycle at a
+time, and read `Board`/`World` memory with `read_bulk`. The MCP oracle above
+cannot do any of those (the 2026.10.01 Windows build crashes on `BREAK`), which
+is why RNG-heavy worlds are excluded from its corpus.
+
+`ZZT.EXE` ships no symbol map, so the driver is calibration-driven:
+`calibrate` dumps the registers, the 64 KB `DS`, and the text screen at a stable
+point; `dbxconfig/addresses.example.json` documents the `CS`-relative
+`cycle_break` and the `DS`-relative `rand_seed`/`current_tick`/`board`/`world`
+offsets that must be filled in once. The `run` command then replays a probe
+script (keys, cycle waits, RNG pin, screen captures) deterministically, and
+`compare` diffs captures with the same normalization as `tests/harness/dos.rs`.
+Prerequisites and usage are in `extras/differential/README.md`. The driver and
+example config are committed; the emulator, ZZT files, worlds, and captures stay
+untracked.
+
 ### Trace schema
 
 Traces are JSON under `tests/fixtures/traces/`. `tick` is the starting logical

@@ -1,0 +1,19 @@
+{
+  "_note": [
+    "Copy to addresses.json and fill in the values after running",
+    "  python3 extras/differential/dbx_oracle.py calibrate WORK.ZZT",
+    "Offsets are relative to the guest segments read at calibration time:",
+    "rand_seed/current_tick/board/world are DS offsets.",
+    "cycle_break is an optional CS offset; cycle_break_linear is an optional",
+    "absolute linear address. When both are null the driver scans memory for",
+    "the CurrentTick increment/wrap signature and breaks there.",
+    "ZZT.EXE 3.2 has no symbol map, so these must be measured once against the real binary.",
+    "See docs/spec/reference-resources.md and the dbxdebug section of extras/differential/README.md."
+  ],
+  "cycle_break": null,
+  "cycle_break_linear": null,
+  "rand_seed": null,
+  "current_tick": null,
+  "board": null,
+  "world": null
+}
