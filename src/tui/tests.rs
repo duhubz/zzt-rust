@@ -3884,6 +3884,10 @@ fn engine_message_is_centered_on_the_bottom_board_row() {
     timer.p2 = 22;
     board.stats.push(timer);
     let mut engine = Engine::from_board(board, test_info());
+    engine.state_mut().set_tile_0_0(Tile {
+        element: crate::engine::E_MESSAGE_TIMER,
+        color: 0,
+    });
     // `DisplayMessage` does not draw the line until the timer ticks
     // (`SRC/GAME.PAS:1149-1160`); one tick sets the written `P2`.
     engine.tick().expect("tick");
@@ -4109,6 +4113,10 @@ fn message_row_clear_is_drawn_from_the_buffer() {
     timer.p2 = 22;
     board.stats.push(timer);
     let mut engine = Engine::from_board(board, test_info());
+    engine.state_mut().set_tile_0_0(Tile {
+        element: crate::engine::E_MESSAGE_TIMER,
+        color: 0,
+    });
     engine.tick().expect("tick");
     engine.state_mut().clear_screen_events();
     let mut screen = render::ScreenBuffer::rebuild(&engine);

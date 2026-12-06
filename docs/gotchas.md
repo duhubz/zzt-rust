@@ -172,6 +172,20 @@ Durable implementation traps and environment requirements for maintainers.
   `ElementDefs[E_PLAYER].Character`; it toggles once per player stat tick and the
   renderer uses it for every `E_PLAYER` tile. It resets to `#2` on a new
   engine/load and is not stored in `.SAV`.
+- `EngineState::tile_0_0` models `Board.Tiles[0][0]` (`SRC/GAMEVARS.PAS:144`,
+  `SRC/GAME.PAS:216-245, 291-298, 907, 945, 1573`, RUNTIME-CONFIRMED against
+  `ZZT.EXE` 3.2): `BoardCreate` initializes it to `TileBoardEdge`, while
+  `BoardOpen`/`BoardChange`/`WorldLoad` never reset it, so it persists across
+  board changes and menu loads (carried via `apply_loaded_engine` and
+  `SessionState`). `DisplayMessage` stores `tile_0_0` into the new `(0, 0)`
+  timer's `Under` and sets `tile_0_0` to `E_MESSAGE_TIMER`; `RemoveStat` on a
+  `(0, 0)` stat restores `Under` into `tile_0_0`; and `GamePlayLoop` ticks a
+  `(0, 0)` stat as `ElementMessageTimerTick` only while
+  `tile_0_0.element == E_MESSAGE_TIMER` (a saved `(0, 0)` stat in a fresh
+  process is dormant while `tile_0_0` is `E_BOARD_EDGE`). Tests that push a
+  synthetic `(0, 0)` stat directly onto `board.stats` without calling
+  `display_message` must set `tile_0_0` to `E_MESSAGE_TIMER` if they expect it
+  to tick.
 - A stat-backed `E_PLAYER` clone runs the tile-local `ElementPlayerTick` branches:
   energizer color and the global `player_character` glyph toggle, health-zero
   message/duration, shooting from its own position, outer-border crossing, and

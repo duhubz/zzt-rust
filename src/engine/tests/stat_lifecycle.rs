@@ -64,6 +64,10 @@ fn message_timer_removal_still_ticks_the_shifted_stat() {
     board.info.message = PascalString::new("Hi");
 
     let mut engine = Engine::from_board(board, empty_info());
+    engine.state_mut().set_tile_0_0(Tile {
+        element: E_MESSAGE_TIMER,
+        color: 0,
+    });
 
     engine.tick().expect("tick");
 
@@ -622,6 +626,10 @@ fn a_message_timer_passed_before_the_window_does_not_tick_again_on_resume() {
     add_object_stat(&mut board, "@Talker\rHello\rWorld\r#END\r", 5, 5);
     board.info.message = PascalString::new("Hi");
     let mut engine = Engine::from_board(board, empty_info());
+    engine.state_mut().set_tile_0_0(Tile {
+        element: E_MESSAGE_TIMER,
+        color: 0,
+    });
     // The timer is stat 1 and the window object is stat 2.
     assert_eq!(engine.state().board.stats[1].x, 0);
     assert_eq!(engine.state().board.stats[1].y, 0);
@@ -714,5 +722,117 @@ fn full_stat_table_board_shoot_and_display_message_overwrite_stat_150_r12_l7() {
     assert_eq!(
         engine.board().stats[MAX_STAT].p2,
         message_timer_p2(200, engine.state().tick_time_duration)
+    );
+}
+
+// Reference: `BoardOpen` (`SRC/GAME.PAS:216-268`) only decodes `Tiles[1..60][1..25]`
+// and leaves `Board.Tiles[0][0]` untouched. `GamePlayLoop` dispatches
+// `ElementDefs[Board.Tiles[X][Y].Element].TickProc` (`SRC/GAME.PAS:1573`), so a
+// saved `(0, 0)` stat is dormant while `Board.Tiles[0][0]` is still `E_BOARD_EDGE`.
+// RUNTIME-CONFIRMED against real ZZT.EXE 3.2.
+#[test]
+fn saved_origin_stat_is_dormant_while_tile_0_0_is_board_edge() {
+    let mut board = board_with_player();
+    let mut timer = empty_stat(0, 0);
+    timer.cycle = 1;
+    timer.p2 = 10;
+    timer.under = Tile {
+        element: E_BOARD_EDGE,
+        color: 0,
+    };
+    board.stats.push(timer);
+    board.info.message = PascalString::new("Saved");
+
+    let mut engine = Engine::from_board(board, empty_info());
+    assert_eq!(engine.state().tile_0_0().element, E_BOARD_EDGE);
+
+    for _ in 0..5 {
+        engine.tick().expect("tick");
+    }
+    assert_eq!(
+        engine.board().stats[1].p2,
+        10,
+        "saved (0, 0) stat must not decrement while Board.Tiles[0][0] is E_BOARD_EDGE"
+    );
+    assert!(
+        engine.message_state().is_none(),
+        "dormant (0, 0) stat must not draw the message line"
+    );
+}
+
+// Reference: changing boards while a message timer is active leaves
+// `Board.Tiles[0][0] = E_MESSAGE_TIMER` (`SRC/GAME.PAS:216-276, 907, 916-920`),
+// so the next `DisplayMessage` on the destination board captures
+// `Under = (E_MESSAGE_TIMER, 0)`. RUNTIME-CONFIRMED against real ZZT.EXE 3.2.
+#[test]
+fn board_change_with_active_message_carries_tile_0_0_into_next_timer_under() {
+    let first = board_with_player();
+    let second = board_with_player();
+    let world = World {
+        info: empty_info(),
+        boards: vec![first, second],
+        trailing: Vec::new(),
+        raw_boards: Vec::new(),
+        board_errors: Vec::new(),
+    };
+    let mut engine = Engine::new(&world).expect("two-board world");
+    engine.state_mut().display_message(200, "Before");
+    assert_eq!(engine.state().tile_0_0().element, E_MESSAGE_TIMER);
+    assert_eq!(
+        engine.board().stats.last().expect("timer").under,
+        Tile {
+            element: E_BOARD_EDGE,
+            color: 0,
+        }
+    );
+
+    assert!(engine.change_board(1));
+    assert_eq!(engine.state().tile_0_0().element, E_MESSAGE_TIMER);
+
+    engine.state_mut().display_message(200, "After");
+    assert_eq!(
+        engine.board().stats.last().expect("timer").under,
+        Tile {
+            element: E_MESSAGE_TIMER,
+            color: 0,
+        }
+    );
+}
+
+// Reference: removing a saved `(0, 0)` stat whose `Under` is `E_MESSAGE_TIMER`
+// (as in `1ENCY3C.ZZT`/`2ENCY3C.ZZT` board 0 during `GameTitleLoop`'s
+// `DisplayMessage(0, '')`, `SRC/GAME.PAS:945, 1151-1154, 1504`) writes
+// `E_MESSAGE_TIMER` into `Board.Tiles[0][0]`, which then persists across
+// subsequent `DisplayMessage` calls. RUNTIME-CONFIRMED against real ZZT.EXE 3.2.
+#[test]
+fn clearing_saved_origin_stat_restores_its_under_into_tile_0_0() {
+    let mut board = board_with_player();
+    let mut timer = empty_stat(0, 0);
+    timer.cycle = 1;
+    timer.p2 = 20;
+    timer.under = Tile {
+        element: E_MESSAGE_TIMER,
+        color: 0,
+    };
+    board.stats.push(timer);
+    board.info.message = PascalString::new("E");
+
+    let mut engine = Engine::from_board(board, empty_info());
+    engine.state_mut().display_message(0, "");
+    assert_eq!(
+        engine.state().tile_0_0(),
+        Tile {
+            element: E_MESSAGE_TIMER,
+            color: 0,
+        }
+    );
+
+    engine.state_mut().display_message(200, "Next");
+    assert_eq!(
+        engine.board().stats.last().expect("timer").under,
+        Tile {
+            element: E_MESSAGE_TIMER,
+            color: 0,
+        }
     );
 }

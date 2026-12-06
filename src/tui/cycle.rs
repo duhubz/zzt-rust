@@ -790,6 +790,10 @@ pub(super) fn apply_loaded_engine(
     // (`SRC/GAME.PAS:331-335`, `SRC/ELEMENTS.PAS:1503-1516`); `WorldLoad`
     // keeps them, so a menu load carries the session flags (ADR 0063).
     let message_flags = engine.state().message_flags();
+    // `Board.Tiles[0][0]` is initialized by `BoardCreate` (`SRC/GAME.PAS:291-298`)
+    // and never reset by `BoardOpen`/`WorldLoad` (`SRC/GAME.PAS:216-245, 691-761`),
+    // so it carries across menu world/saved-game reloads.
+    let tile_0_0 = engine.state().tile_0_0();
     *engine = new_engine;
     engine.set_debug_enabled(debug_enabled);
     engine.set_player_character(player_character);
@@ -798,6 +802,7 @@ pub(super) fn apply_loaded_engine(
     }
     engine.state_mut().rng = rng;
     engine.state_mut().set_message_flags(message_flags);
+    engine.state_mut().set_tile_0_0(tile_0_0);
     *world_path = Some(path.to_path_buf());
     let name = world_name(engine);
     menu.set_world(Some(path), name, engine.info().current_board);

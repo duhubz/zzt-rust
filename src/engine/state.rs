@@ -11,10 +11,10 @@ use crate::world::{
 };
 
 use super::{
-    COLOR_SPECIAL_MIN, CellAppearance, E_BOARD_EDGE, E_EMPTY, E_PLAYER, E_STAR, SCREEN_HEIGHT,
-    SCREEN_WIDTH, SIDEBAR_WIDTH, ScreenEvent, TextWindow, board_cell, color_for_tile_match,
-    element_cycle, element_def, game_update_sidebar_cells, is_placeable_on_top, is_visible_in_dark,
-    is_walkable, oop_place_tile_color,
+    COLOR_SPECIAL_MIN, CellAppearance, E_BOARD_EDGE, E_EMPTY, E_MESSAGE_TIMER, E_PLAYER, E_STAR,
+    SCREEN_HEIGHT, SCREEN_WIDTH, SIDEBAR_WIDTH, ScreenEvent, TextWindow, board_cell,
+    color_for_tile_match, element_cycle, element_def, game_update_sidebar_cells,
+    is_placeable_on_top, is_visible_in_dark, is_walkable, oop_place_tile_color,
 };
 
 pub(super) const MAX_STAT: usize = 150;
@@ -449,6 +449,16 @@ pub struct EngineState {
     /// until the timer ticks (`SRC/GAME.PAS:1149-1160`), so this is `None`
     /// until the first timer tick.
     pub(super) message_line_p2: Option<u8>,
+    /// Reference `Board.Tiles[0][0]` (`SRC/GAMEVARS.PAS:144`, `SRC/GAME.PAS:291-298`).
+    /// `BoardCreate` initializes it to `TileBoardEdge`, while `BoardOpen` only
+    /// decodes `Tiles[1..60][1..25]` (`SRC/GAME.PAS:216-245`) and never resets
+    /// it. `DisplayMessage` (`AddStat(0, 0, E_MESSAGE_TIMER, ...)`) stores its
+    /// previous value in the timer stat's `Under` and sets it to
+    /// `E_MESSAGE_TIMER`; `RemoveStat` on a `(0, 0)` stat restores `Under` back
+    /// into it (`SRC/GAME.PAS:907, 916-920, 945`), and `GamePlayLoop` dispatches
+    /// `(0, 0)` stats through `ElementDefs[Board.Tiles[0][0].Element].TickProc`
+    /// (`SRC/GAME.PAS:1573`).
+    pub(super) tile_0_0: Tile,
     /// Resume point when a text window opened during the stat loop: the next
     /// stat index and the cycle's input. The reference's `TextWindowSelect`
     /// blocks inside the tick proc (`SRC/TXTWIND.PAS:273`, `SRC/OOP.PAS:843`),
@@ -656,6 +666,10 @@ impl EngineState {
             window_close_delta: None,
             sound_block_queueing: false,
             message_line_p2: None,
+            tile_0_0: Tile {
+                element: E_BOARD_EDGE,
+                color: 0,
+            },
             cycle_resume: None,
             pending_replacement: None,
             pending_object_step: None,
@@ -714,6 +728,17 @@ impl EngineState {
         self.message_out_of_torches_not_shown = flags.out_of_torches;
         self.message_room_not_dark_not_shown = flags.room_not_dark;
         self.message_hint_torch_not_shown = flags.hint_torch;
+    }
+
+    /// Returns the live `Board.Tiles[0][0]` border cell (`SRC/GAME.PAS:291-298`,
+    /// `907`, `945`), which persists across `BoardOpen`/`WorldLoad`.
+    pub fn tile_0_0(&self) -> Tile {
+        self.tile_0_0
+    }
+
+    /// Restores `Board.Tiles[0][0]` carried across `WorldLoad` (`SRC/GAME.PAS:691-761`).
+    pub fn set_tile_0_0(&mut self, tile: Tile) {
+        self.tile_0_0 = tile;
     }
 
     /// Returns and clears the one-shot `ReenterWhenZapped` pause signal.
@@ -1260,11 +1285,14 @@ impl EngineState {
             let stat = &self.board.stats[stat_id];
             (stat.x as i16, stat.y as i16, stat.under)
         };
-        if let Some((row, column)) = self.tile_index(x, y) {
+        if x == 0 && y == 0 {
+            // `RemoveStat` writes `Board.Tiles[0][0] := Under` and skips
+            // `BoardDrawTile` when `Y <= 0` (`SRC/GAME.PAS:945-947`).
+            self.tile_0_0 = under;
+        } else if let Some((row, column)) = self.tile_index(x, y) {
             self.board.tiles[row][column] = under;
             // `RemoveStat` redraws the restored `Under` tile
-            // (`SRC/GAME.PAS:945-947`). A stat at `(0, 0)` (the message timer)
-            // has no board cell and is not drawn.
+            // (`SRC/GAME.PAS:945-947`).
             self.draw_board_tile(x, y);
         }
 
@@ -1571,6 +1599,22 @@ impl EngineState {
         // (`SRC/GAME.PAS:900`, `1157-1158`).
         let timer_p2 = message_timer_p2(ticks, self.tick_time_duration);
         if self.board.stats.len() <= MAX_STAT {
+            // `AddStat(0, 0, E_MESSAGE_TIMER, 0, 1, StatTemplateDefault)` reads
+            // `Under := Board.Tiles[0][0]` and writes `E_MESSAGE_TIMER` into
+            // `Board.Tiles[0][0]` (`SRC/GAME.PAS:907, 916-920, 1157`). Because
+            // `BoardOpen` never resets `Board.Tiles[0][0]`, an active message
+            // timer carried across a board or world load causes the next timer's
+            // `Under` to capture `E_MESSAGE_TIMER` (`[2, 0]`).
+            let under = self.tile_0_0;
+            let color = if is_placeable_on_top(under.element) {
+                under.color & 0x70
+            } else {
+                0
+            };
+            self.tile_0_0 = Tile {
+                element: E_MESSAGE_TIMER,
+                color,
+            };
             self.board.stats.push(Stat {
                 x: 0,
                 y: 0,
@@ -1582,12 +1626,7 @@ impl EngineState {
                 p3: 0,
                 follower: -1,
                 leader: -1,
-                // `AddStat` sets `Under := Board.Tiles[tx][ty]`; the `(0, 0)`
-                // timer sits on the board edge (`SRC/GAME.PAS:907`).
-                under: Tile {
-                    element: E_BOARD_EDGE,
-                    color: 0,
-                },
+                under,
                 data_pointer: [0; 4],
                 data_pos: 0,
                 data: Vec::new(),
@@ -1608,11 +1647,22 @@ impl EngineState {
 
     /// `ElementMessageTimerTick` (`SRC/ELEMENTS.PAS:62-78`): count `P2` down and
     /// remove the timer and `Board.Info.Message` on expiry.
+    #[cfg(test)]
     pub(super) fn tick_message_timer(&mut self) {
-        let Some(stat_id) = self.stat_at(0, 0) else {
+        if let Some(stat_id) = self.stat_at(0, 0) {
+            self.tick_message_timer_stat(stat_id);
+        }
+    }
+
+    /// `ElementMessageTimerTick(statId)` (`SRC/ELEMENTS.PAS:62-78`).
+    pub(super) fn tick_message_timer_stat(&mut self, stat_id: StatId) {
+        let Some(stat) = self.board.stats.get(stat_id) else {
             return;
         };
-        let p2 = self.board.stats[stat_id].p2;
+        if stat.x != 0 {
+            return;
+        }
+        let p2 = stat.p2;
         if p2 == 1 {
             // `ElementMessageTimerTick` writes the line, decrements to zero,
             // then `BoardDrawBorder` clears it (`SRC/ELEMENTS.PAS:67-73`).

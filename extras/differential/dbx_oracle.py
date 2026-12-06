@@ -449,6 +449,28 @@ def cmd_doctor(args) -> int:
     return 0 if ok else 1
 
 
+def _world_header_name(world: Path) -> str | None:
+    """Return the upper-cased `World.Info.Name` stem if it is a valid DOS 8.3 stem."""
+    try:
+        raw = world.read_bytes()
+    except OSError:
+        return None
+    if len(raw) < 50:
+        return None
+    name_len = min(raw[29], 20)
+    if name_len == 0:
+        return None
+    try:
+        name = raw[30 : 30 + name_len].decode("ascii").strip().upper()
+    except UnicodeDecodeError:
+        return None
+    if not name or len(name) > 8:
+        return None
+    if any(ch in '\\/:*?"<>| ' for ch in name):
+        return None
+    return name
+
+
 def _stage_files(zzt_dir: Path, world: Path, stem: str) -> list:
     """Build the isolated `DosboxSession(files=...)` list for a ZZT 3.2 run."""
     files: list = []
@@ -457,6 +479,12 @@ def _stage_files(zzt_dir: Path, world: Path, stem: str) -> list:
         if candidate.is_file():
             files.append(candidate)
     files.append((world, f"{stem}.ZZT"))
+    # Menu `P` reloads `WorldLoad(World.Info.Name, '.ZZT', false)` (`GAME.PAS:1637`),
+    # so stage an alias when a renamed community `.ZZT` still carries an older
+    # `World.Info.Name` in its header.
+    header_name = _world_header_name(world)
+    if header_name and header_name != stem:
+        files.append((world, f"{header_name}.ZZT"))
     return files
 
 

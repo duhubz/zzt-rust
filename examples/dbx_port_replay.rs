@@ -162,10 +162,22 @@ fn run() -> Result<()> {
         .map(|&b| cp437_char(b))
         .collect();
 
+    // Mirror startup title-screen monitor entry (`GAME.PAS:1493, 1503-1504`):
+    // `GameTitleLoop` opens board 0 and runs `DisplayMessage(0, '')`, which
+    // removes any saved `(0, 0)` stat on board 0 and writes its `Under` into
+    // `Board.Tiles[0][0]`. Menu `P` reloads the world via `WorldLoad` without
+    // calling `BoardCreate`, carrying `Board.Tiles[0][0]` into play.
+    let mut title_world = world.clone();
+    title_world.info.current_board = 0;
+    let mut title_engine = Engine::new_without_initial_hint(&title_world)?;
+    title_engine.enter_monitor();
+    let carried_tile_0_0 = title_engine.state().tile_0_0();
+
     // Mirror menu `P` play entry (`SRC/GAME.PAS:1636-1644`): load full world
     // without initial hint, run `BoardChange` on the current board, `BoardEnter`,
     // and start paused.
     let mut engine = Engine::new_without_initial_hint(&world)?;
+    engine.state_mut().set_tile_0_0(carried_tile_0_0);
     engine.board_change_to_current();
     engine.begin_play();
     engine.begin_paused();
@@ -328,6 +340,21 @@ fn wait_until_paused(
     board_screen: &mut ScreenBuffer,
     text_window_board: &mut Option<BoardSnapshot>,
 ) -> Result<()> {
+    // If already paused with a queued key (e.g. stepping onto an adjacent
+    // passage directly from initial pause), deliver that key first so we stop
+    // at the *next* `GamePaused` entry, matching `dbx_oracle.py`'s
+    // `_step_to_break(gdb, paused_input)`.
+    if flow.mode() == Mode::Paused && !key_queue.is_empty() {
+        let key = key_queue.pop_front().unwrap();
+        let _ = apply_play_key(engine, flow, last_direction, key);
+        if engine.text_window().is_some() {
+            engine.complete_blocked_oop_pass();
+        }
+        drain_screen(engine, board_screen, text_window_board);
+        if flow.mode() == Mode::Paused {
+            return Ok(());
+        }
+    }
     for _ in 0..10_000 {
         if flow.mode() == Mode::Paused {
             return Ok(());

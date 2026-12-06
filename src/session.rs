@@ -9,11 +9,12 @@
 use std::path::Path;
 
 use crate::editor::{Editor, EditorStatSetting};
-use crate::engine::{Engine, EngineError, MAX_ELEMENT, MessageFlags};
+use crate::engine::{E_BOARD_EDGE, Engine, EngineError, MAX_ELEMENT, MessageFlags};
 use crate::gamepad::ControllerSelection;
 use crate::tui::game_flow::GameFlow;
 use crate::tui::menu::TitleMenu;
 use crate::tui::save_game::DEFAULT_SAVE_NAME;
+use crate::world::Tile;
 
 /// The process globals that persist across title/play/editor handoffs.
 ///
@@ -32,6 +33,9 @@ pub struct SessionState {
     message_flags: MessageFlags,
     player_dir: Option<(i16, i16)>,
     player_character: u8,
+    /// Reference `Board.Tiles[0][0]` (`SRC/GAME.PAS:291-298, 907, 945`), which
+    /// persists across `WorldLoad` and resets on `WorldCreate`/`BoardCreate`.
+    tile_0_0: Tile,
     editor_settings: [EditorStatSetting; MAX_ELEMENT as usize + 1],
     /// Whether an earlier audio device probe or stream failed in this process
     /// (ADR 0064 2026-12-02 amendment, DIV-033). Carried across TUI and
@@ -57,6 +61,7 @@ impl SessionState {
             message_flags: engine.state().message_flags(),
             player_dir: engine.player_dir(),
             player_character: engine.player_character(),
+            tile_0_0: engine.state().tile_0_0(),
             editor_settings: crate::editor::init_editor_stat_settings(),
             audio_probe_failed: false,
             controller_selection: ControllerSelection::Auto,
@@ -171,6 +176,7 @@ impl SessionState {
         self.message_flags = self.engine.state().message_flags();
         self.player_dir = self.engine.player_dir();
         self.player_character = self.engine.player_character();
+        self.tile_0_0 = self.engine.state().tile_0_0();
     }
 
     /// Captures the globals changed by a TUI session, including the flow's
@@ -207,6 +213,7 @@ impl SessionState {
         }
         engine.state_mut().set_message_flags(self.message_flags);
         engine.set_player_character(self.player_character);
+        engine.state_mut().set_tile_0_0(self.tile_0_0);
         self.engine = engine;
     }
 
@@ -239,6 +246,10 @@ impl SessionState {
                 hint_torch: true,
             };
             self.player_dir = None;
+            self.tile_0_0 = Tile {
+                element: E_BOARD_EDGE,
+                color: 0,
+            };
         }
         let engine = Engine::new_without_initial_hint(&editor.world)?;
         self.install_engine(engine);
@@ -353,5 +364,36 @@ mod tests {
 
         let next = session.open_editor(None);
         assert_eq!(next.stat_settings(E_BEAR).p1, 9);
+    }
+
+    // `Board.Tiles[0][0]` survives `WorldLoad` (`SRC/GAME.PAS:216-245, 691-761`)
+    // and is reset to `TileBoardEdge` only on `WorldCreate`/`BoardCreate`
+    // (`SRC/GAME.PAS:291-298, 336`).
+    #[test]
+    fn tile_0_0_persists_across_install_engine_and_resets_on_world_create() {
+        let mut engine = Engine::new(&world_create()).expect("build engine");
+        let timer_tile = Tile {
+            element: crate::engine::E_MESSAGE_TIMER,
+            color: 0,
+        };
+        engine.state_mut().set_tile_0_0(timer_tile);
+        let mut session = SessionState::new(engine);
+
+        let reloaded = Engine::new_without_initial_hint(&world_create()).expect("reload");
+        session.install_engine(reloaded);
+        assert_eq!(session.engine().state().tile_0_0(), timer_tile);
+
+        let mut editor = session.open_editor(None);
+        editor.new_world_state();
+        session
+            .resume_from_editor(&editor)
+            .expect("resume new world");
+        assert_eq!(
+            session.engine().state().tile_0_0(),
+            Tile {
+                element: E_BOARD_EDGE,
+                color: 0,
+            }
+        );
     }
 }

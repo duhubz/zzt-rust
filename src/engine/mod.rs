@@ -912,19 +912,22 @@ impl Engine {
                 self.state.current_stat_ticked = stat_id;
                 // The `(0, 0)` message timer is an ordinary stat in the
                 // reference loop (`SRC/GAME.PAS:1151-1160`, `1570-1573`);
-                // `ElementMessageTimerTick` runs in stat order and decrements
-                // the cursor when it removes itself (`SRC/ELEMENTS.PAS:62-78`,
-                // A5). Its tile is outside the 60x25 grid, so handle it here
-                // instead of through `tick_stat_with_input`.
-                let is_message_timer = self
+                // `GamePlayLoop` dispatches `ElementDefs[Board.Tiles[X][Y].Element].TickProc`
+                // (`SRC/GAME.PAS:1573`). For a `(0, 0)` stat outside the 60x25
+                // grid, `ElementMessageTimerTick` runs only while
+                // `Board.Tiles[0][0].Element == E_MESSAGE_TIMER`; when it is
+                // `E_BOARD_EDGE`, `ElementDefaultTick` is a no-op.
+                let is_origin_stat = self
                     .state
                     .board
                     .stats
                     .get(stat_id)
                     .is_some_and(|stat| stat.x == 0 && stat.y == 0);
-                if is_message_timer {
-                    self.state.tick_message_timer();
-                    self.apply_stat_shifts();
+                if is_origin_stat {
+                    if self.state.tile_0_0().element == E_MESSAGE_TIMER {
+                        self.state.tick_message_timer_stat(stat_id);
+                        self.apply_stat_shifts();
+                    }
                 } else if let Some(outcome) = self.tick_stat_with_input(stat_id, input)? {
                     outcomes.push(outcome);
                 }

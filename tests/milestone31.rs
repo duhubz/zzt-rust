@@ -406,6 +406,11 @@ fn game_over_message_is_suppressed_while_a_message_is_active() {
 
 // Reference: the timer stat and `Board.Info.Message` are board state and are
 // saved in `.SAV` (`SRC/GAME.PAS:1151-1160`, `SRC/ELEMENTS.PAS:62-78`).
+// Because `BoardOpen` never writes `Board.Tiles[0][0]` (`SRC/GAME.PAS:216-245`),
+// a fresh process starts with `Board.Tiles[0][0] = E_BOARD_EDGE` (leaving a
+// restored `(0, 0)` timer dormant), while a same-process restore that carries
+// `Board.Tiles[0][0] = E_MESSAGE_TIMER` ticks and draws the saved message
+// (`SRC/GAME.PAS:1573`, runtime-confirmed against ZZT.EXE 3.2).
 #[test]
 fn message_timer_and_board_message_round_trip_through_a_saved_game() {
     let mut board = board_with_player(1, 1);
@@ -421,8 +426,14 @@ fn message_timer_and_board_message_round_trip_through_a_saved_game() {
         b"Hello message".as_slice()
     );
     assert!(loaded.has_message_timer());
-    // The saved timer has not drawn its line yet; the first tick writes it
-    // (`SRC/GAME.PAS:1149-1160`, `SRC/ELEMENTS.PAS:67-68`).
+    // Fresh process: `Board.Tiles[0][0]` is `E_BOARD_EDGE`, so the timer is
+    // dormant (`SRC/GAME.PAS:1573`).
+    loaded.tick().expect("tick");
+    assert!(loaded.message_state().is_none());
+
+    // Same-process restore carrying `Board.Tiles[0][0]` from the active session
+    // ticks and draws the saved message.
+    loaded.state_mut().set_tile_0_0(engine.state().tile_0_0());
     loaded.tick().expect("tick");
     let (message, _) = loaded.message_state().expect("message");
     assert_eq!(message, "Hello message");
