@@ -304,6 +304,10 @@ pub(super) struct PendingBoardEdgeEntry {
 #[derive(Debug, Clone)]
 pub struct EngineState {
     pub board: Board,
+    /// The reference `Board.Stats[-1]` record for this session. It survives
+    /// `BoardChange` because DOS never reinitializes `Board.Tiles[61]` after
+    /// `BoardCreate` (`SRC/GAMEVARS.PAS:130-136`). See [`DummyStat`].
+    pub(super) dummy_stat: DummyStat,
     pub info: WorldInfo,
     pub tick: i16,
     /// The reference's DOS wall clock in hundredths (`sec * 100 + hSec`,
@@ -505,6 +509,11 @@ pub(super) struct TouchOutcome {
     pub(super) passage: Option<PassageTransition>,
     pub(super) scroll: Option<StatId>,
     pub(super) object_touch: Option<StatId>,
+    /// `ElementObjectTouch` on a statless `E_OBJECT` tile: `GetStatIdAt`
+    /// returns `-1`, so the reference runs `OopSend(-(-1), 'TOUCH', false)`,
+    /// i.e. `OopSend(+1, ...)`, which ignores `#LOCK` (`SRC/ELEMENTS.PAS:954-961`,
+    /// `SRC/OOP.PAS:492-502`).
+    pub(super) statless_object_touch: bool,
     pub(super) energize: bool,
     /// The touched tile is the reference `E_BOARD_EDGE` (including an
     /// out-of-grid duplicator front). The caller runs `ElementBoardEdgeTouch`
@@ -516,6 +525,50 @@ pub(super) struct TouchOutcome {
 pub(super) struct PassageTransition {
     pub(super) board_id: i16,
     pub(super) color: u8,
+}
+
+/// The reference `Board.Stats[-1]` record, read by the draw and touch procs of
+/// a tile that has no stat at its coordinates.
+///
+/// In DOS `Board.Stats[-1]` is not uninitialized memory: `TBoard` lays `Stats`
+/// directly after `Tiles[0..61][0..26]` and `StatCount`, so `Stats[-1]`
+/// aliases the last 33-byte window of that array (`SRC/GAMEVARS.PAS:80-92,
+/// 130-136`). `BoardCreate` fills the outer border with `TileBoardEdge =
+/// (Element:1, Color:0)` (`SRC/GAME.PAS:291-298`), which makes the aliased
+/// record deterministic:
+///
+/// ```text
+/// StepX  = Tiles[61][12..13] = $0100 + $00  = 256
+/// StepY  = Tiles[61][13..14] = $0100 + $00  = 256
+/// Cycle  = Tiles[61][14..15] = $0100 + $00  = 256
+/// P1     = Tiles[61][15].Color             = 0
+/// P2     = Tiles[61][16].Element           = 1
+/// P3     = Tiles[61][16].Color             = 0
+/// ```
+///
+/// `P1` is the object glyph and the bomb activation counter; a statless
+/// `E_BOMB` touch writes `P1 := 9`. `P3` is the statless passage's destination
+/// board. DOS never reinitializes `Tiles[61]` after `BoardCreate`, so the record
+/// persists across `BoardChange`; the engine mirrors that by keeping this field
+/// on `EngineState`. Values a real world can observe are the ones modeled here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct DummyStat {
+    pub(super) p1: u8,
+    pub(super) p3: u8,
+    pub(super) step_x: i16,
+    pub(super) step_y: i16,
+}
+
+impl Default for DummyStat {
+    fn default() -> Self {
+        // `BoardCreate` border values (`SRC/GAME.PAS:291-298`).
+        Self {
+            p1: 0,
+            p3: 0,
+            step_x: 256,
+            step_y: 256,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -538,6 +591,7 @@ impl TouchOutcome {
             passage: None,
             scroll: None,
             object_touch: None,
+            statless_object_touch: false,
             energize: false,
             board_edge: false,
         }
@@ -556,6 +610,7 @@ impl EngineState {
         );
         Self {
             board,
+            dummy_stat: DummyStat::default(),
             info,
             tick: 0,
             board_clock_hsec,

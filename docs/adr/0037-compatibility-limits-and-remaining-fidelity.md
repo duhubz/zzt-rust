@@ -59,11 +59,15 @@ still sees the earlier one.
 ### 3. Statless object glyph
 
 `ElementObjectDraw` calls `GetStatIdAt(x, y)` and indexes `Board.Stats[-1]`
-when no stat occupies the tile (`SRC/ELEMENTS.PAS:949-952`). Turbo Pascal with
-range checking off reads memory before the array; the observable result is
-undefined and can vary with the heap layout. The port keeps its safe `?`
-fallback, now pinned by a targeted render test. DIV-008 becomes a deliberate
-safety difference (`ACCEPTED`) and requires human sign-off with the milestone.
+when no stat occupies the tile (`SRC/ELEMENTS.PAS:949-952`). This was originally
+treated as undefined memory, but it is a deterministic `TBoard` alias: `Stats`
+follows `Tiles[0..61][0..26]` and `StatCount` (`SRC/GAMEVARS.PAS:80-92,
+130-136`), and `BoardCreate` fills the outer border with `TileBoardEdge (1,0)`
+(`SRC/GAME.PAS:291-298`). The aliased record has `P1 = 0`, `P2 = 1`, `P3 = 0`,
+and `StepX = StepY = Cycle = 256`. The port draws `Board.Stats[-1].P1` (a blank
+cell) and models the record (`EngineState::dummy_stat`) so statless object touch,
+passages, and bombs match DOS (`tests/statless_quirks.rs`). DIV-008 is therefore
+`CLOSED`, not a safety difference.
 
 ### 4. Energized player color
 
@@ -110,13 +114,14 @@ sites (`SRC/OOP.PAS:739-762`). Both engine `ERR: ` display sites use
   expiry; non-player tiles are untouched.
 - OOP diagnostics use the reference wording; internal typed errors remain
   available to callers.
-- `.ZZT`/`.SAV`/`.HI` formats are unchanged. The statless-object fallback stays
-  a deliberate safety divergence (DIV-008).
+- `.ZZT`/`.SAV`/`.HI` formats are unchanged. The statless-object record is
+  modeled as the deterministic `Board.Stats[-1]` alias (DIV-008, `CLOSED`).
 
 ## Acceptance
 
 Pending human review. The milestone spec is `docs/adr/0037-compatibility-limits-and-remaining-fidelity.md`; every
 behavior test cites the reference. The official-world sweep must report no new
 P1/P2 findings and zero panics. DIV-006, DIV-007, DIV-009, and DIV-010 close;
-DIV-008 becomes an accepted safety fallback (signed off 2026-11-09); the board-size
+DIV-008 was reframed from an accepted safety fallback to a `CLOSED` deterministic
+alias on 2026-12-07; the board-size
 extension is recorded as DIV-100.

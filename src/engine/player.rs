@@ -418,6 +418,9 @@ impl Engine {
         if let Some(object_stat) = touch.object_touch {
             self.send_object_touch(object_stat);
         }
+        if touch.statless_object_touch {
+            self.send_statless_object_touch();
+        }
         if touch.energize {
             self.send_world_label("ALL:ENERGIZE");
         }

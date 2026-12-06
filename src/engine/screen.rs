@@ -157,7 +157,9 @@ pub fn board_cell(state: &EngineState, x: i16, y: i16) -> Option<CellAppearance>
 fn glyph_for(state: &EngineState, tile: Tile, x: i16, y: i16) -> u8 {
     match tile.element {
         E_PLAYER => state.player_character,
-        E_OBJECT => state.live_stat_at(x, y).map_or(b'?', |stat| stat.p1),
+        E_OBJECT => state
+            .live_stat_at(x, y)
+            .map_or(state.dummy_stat.p1, |stat| stat.p1),
         _ => dynamic_character(state, tile.element, x, y),
     }
 }
@@ -202,11 +204,19 @@ fn dynamic_character(state: &EngineState, element: u8, x: i16, y: i16) -> u8 {
         }
         E_STAR => STAR_ANIM[(tick.rem_euclid(4)) as usize],
         E_BOMB => {
-            let p1 = state.live_stat_at(x, y).map_or(0, |stat| stat.p1);
+            // `ElementBombDraw` reads `Board.Stats[GetStatIdAt(x, y)].P1`; a
+            // statless bomb reads `Board.Stats[-1].P1` (`SRC/ELEMENTS.PAS:546-553`).
+            let p1 = state
+                .live_stat_at(x, y)
+                .map_or(state.dummy_stat.p1, |stat| stat.p1);
             if p1 <= 1 { 11 } else { 48u8.wrapping_add(p1) }
         }
         E_DUPLICATOR => {
-            let p1 = state.live_stat_at(x, y).map_or(0, |stat| stat.p1);
+            // `ElementDuplicatorDraw` reads `Board.Stats[-1].P1` when statless
+            // (`SRC/ELEMENTS.PAS:920-930`).
+            let p1 = state
+                .live_stat_at(x, y)
+                .map_or(state.dummy_stat.p1, |stat| stat.p1);
             match p1 {
                 1 => 250,
                 2 => 249,
@@ -217,19 +227,18 @@ fn dynamic_character(state: &EngineState, element: u8, x: i16, y: i16) -> u8 {
             }
         }
         E_PUSHER => {
-            let Some(stat) = state.live_stat_at(x, y) else {
-                // `ElementPusherDraw` reads `Board.Stats[-1]` when no stat
-                // occupies the tile (`SRC/ELEMENTS.PAS:1124-1136`). The wiki
-                // `Pusher` page documents char 31 for the zero-step dummy
-                // record, so use that visible fallback instead of the element
-                // default (16).
-                return 31;
+            // `ElementPusherDraw` reads `Board.Stats[GetStatIdAt(x, y)]`
+            // (`SRC/ELEMENTS.PAS:1124-1136`). The statless `Board.Stats[-1]`
+            // record has `StepX = StepY = 256`, which falls through to char 31.
+            let (step_x, step_y) = match state.live_stat_at(x, y) {
+                Some(stat) => (stat.step_x, stat.step_y),
+                None => (state.dummy_stat.step_x, state.dummy_stat.step_y),
             };
-            if stat.step_x == 1 {
+            if step_x == 1 {
                 16
-            } else if stat.step_x == -1 {
+            } else if step_x == -1 {
                 17
-            } else if stat.step_y == -1 {
+            } else if step_y == -1 {
                 30
             } else {
                 31

@@ -1599,22 +1599,27 @@ mod tests {
 
     // Reference: `ElementObjectDraw` reads `Board.Stats[GetStatIdAt(x, y)].P1`
     // (`SRC/ELEMENTS.PAS:949-952`). `GetStatIdAt` returns -1 when no stat
-    // occupies the tile, so the reference indexes `Board.Stats[-1]` with range
-    // checking off; the port keeps a safe `?` fallback (DIV-008).
+    // occupies the tile, so the reference indexes `Board.Stats[-1]`, which
+    // aliases `Board.Tiles[61][15].Color` = 0 after `BoardCreate`
+    // (`SRC/GAMEVARS.PAS:130-136`, `SRC/GAME.PAS:291-298`). A statless object
+    // therefore draws a blank cell, not `?` (DIV-008).
     #[test]
-    fn object_tile_without_a_stat_uses_the_safe_fallback() {
+    fn object_tile_without_a_stat_draws_the_blank_stats_minus_one_glyph() {
         let mut engine = engine();
         engine.state_mut().board.stats.truncate(1);
         engine.state_mut().board.tiles[0][1].element = E_OBJECT;
-        assert_eq!(tile_glyph(&engine, 1, 0), '?');
+        assert_eq!(tile_glyph(&engine, 1, 0), cp437_char(0));
     }
 
     // Reference: the statless dynamic elements read `Board.Stats[-1]` through
     // their draw procs (`SRC/ELEMENTS.PAS:546-553`, `920-930`, `1124-1136`,
-    // `659-667`). The port uses the documented visible fallbacks: pusher 31
-    // (Wiki `Pusher`), bomb 11 and duplicator 250 (the zero-P1 branches), and
-    // the element default 197 for a statless transporter. Blink wall 206 is the
-    // unconditional `ElementBlinkWallDraw` constant (`SRC/ELEMENTS.PAS:797-800`).
+    // `659-667`). The aliased border record has `P1 = 0` and
+    // `StepX = StepY = 256` (`SRC/GAMEVARS.PAS:130-136`), so a statless bomb
+    // draws 11, a duplicator 250, and a pusher 31 (the StepX/StepY fallthrough).
+    // Blink wall 206 is the unconditional `ElementBlinkWallDraw` constant
+    // (`SRC/ELEMENTS.PAS:797-800`); the statless transporter index is a
+    // documented safety divergence (DIV-178), so it keeps the element default
+    // 197.
     #[test]
     fn statless_dynamic_elements_use_reference_or_safe_fallbacks() {
         let mut engine = engine();

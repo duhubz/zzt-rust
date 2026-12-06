@@ -656,26 +656,44 @@ impl EngineState {
                 outcome.energize = true;
             }
             E_BOMB => {
-                if let Some(stat_id) = self.stat_at(x, y)
-                    && self.board.stats[stat_id].p1 == 0
-                {
-                    self.board.stats[stat_id].p1 = 9;
-                    // `ElementBombTouch` draws the activated bomb
-                    // (`SRC/ELEMENTS.PAS:586-587`).
-                    self.draw_board_tile(x, y);
-                    // ElementBombTouch (SRC/ELEMENTS.PAS:589).
-                    self.queue_sound(4, &[48, 1, 53, 1, 64, 1, 69, 1, 80, 1]);
-                    self.display_message(200, "Bomb activated!");
+                // `ElementBombTouch` reads `Board.Stats[GetStatIdAt(x, y)]`
+                // (`SRC/ELEMENTS.PAS:582-594`). A statless bomb reads
+                // `Board.Stats[-1]` (`X = 0, Y = 1, P1 = Tiles[61][15].Color`):
+                // when `P1 = 0` it sets `P1 := 9` and calls `BoardDrawTile(0, 1)`
+                // (off-board, so `(x, y)` is not redrawn until a later draw
+                // touches it); when `P1 <> 0` it calls `ElementPushablePush(0, 1)`
+                // on `E_BOARD_EDGE`, so a statless bomb is never pushable.
+                match self.stat_at(x, y) {
+                    Some(stat_id) if self.board.stats[stat_id].p1 == 0 => {
+                        self.board.stats[stat_id].p1 = 9;
+                        // `ElementBombTouch` draws the activated bomb
+                        // (`SRC/ELEMENTS.PAS:586-587`).
+                        self.draw_board_tile(x, y);
+                        // ElementBombTouch (SRC/ELEMENTS.PAS:589).
+                        self.queue_sound(4, &[48, 1, 53, 1, 64, 1, 69, 1, 80, 1]);
+                        self.display_message(200, "Bomb activated!");
+                    }
+                    None if self.dummy_stat.p1 == 0 => {
+                        self.dummy_stat.p1 = 9;
+                        // ElementBombTouch (SRC/ELEMENTS.PAS:589).
+                        self.queue_sound(4, &[48, 1, 53, 1, 64, 1, 69, 1, 80, 1]);
+                        self.display_message(200, "Bomb activated!");
+                    }
+                    _ => {}
                 }
             }
             E_SCROLL => {
                 outcome.scroll = self.stat_at(x, y);
             }
             E_PASSAGE => {
-                let board_id = self
-                    .stat_at(x, y)
-                    .map(|stat_id| self.board.stats[stat_id].p3 as i16)
-                    .unwrap_or(-1);
+                // `BoardPassageTeleport` calls
+                // `BoardChange(Board.Stats[GetStatIdAt(x, y)].P3)`
+                // (`SRC/GAME.PAS:1331`). A statless passage reads
+                // `Board.Stats[-1].P3 = 0`, i.e. board 0.
+                let board_id = match self.stat_at(x, y) {
+                    Some(stat_id) => self.board.stats[stat_id].p3 as i16,
+                    None => self.dummy_stat.p3 as i16,
+                };
                 outcome.delta_x = 0;
                 outcome.delta_y = 0;
                 outcome.passage = Some(PassageTransition {
@@ -688,9 +706,13 @@ impl EngineState {
                 outcome.delta_x = 0;
                 outcome.delta_y = 0;
             }
-            E_OBJECT => {
-                outcome.object_touch = self.stat_at(x, y);
-            }
+            E_OBJECT => match self.stat_at(x, y) {
+                Some(stat_id) => outcome.object_touch = Some(stat_id),
+                // `ElementObjectTouch` reads `GetStatIdAt = -1` and calls
+                // `OopSend(-(-1), 'TOUCH', false)`, i.e. `OopSend(+1, ...)`,
+                // which ignores `#LOCK` (`SRC/ELEMENTS.PAS:954-961`).
+                None => outcome.statless_object_touch = true,
+            },
             E_SLIME => {
                 let color = tile.color;
                 if let Some(stat_id) = self.stat_at(x, y) {

@@ -333,6 +333,32 @@ impl Engine {
         self.sync_stats();
     }
 
+    /// Runs `ElementObjectTouch` for a statless object tile: the reference
+    /// reads `GetStatIdAt = -1` and calls `OopSend(-(-1), 'TOUCH', false)`,
+    /// i.e. `OopSend(+1, ...)`, which ignores `#LOCK` (`SRC/ELEMENTS.PAS:954-961`,
+    /// `SRC/OOP.PAS:492-502`). Real worlds use this for "remote touch" wiring.
+    /// Sending to stat 1 only when it exists keeps a one-stat board safe.
+    pub(super) fn send_statless_object_touch(&mut self) {
+        // `interpreter.send` also rejects an out-of-range stat; this keeps a
+        // one-stat board from building the pass at all.
+        if self.objects.len() <= 1 {
+            return;
+        }
+        let objects = std::mem::take(&mut self.objects);
+        let mut interpreter = Interpreter::with_objects(
+            EngineHost {
+                state: &mut self.state,
+            },
+            objects,
+        );
+        // A positive id leaves `respectSelfLock := false` (`SRC/OOP.PAS:497-502`).
+        interpreter.send(1, "TOUCH", false);
+        self.objects = interpreter.objects().to_vec();
+        drop(interpreter);
+        self.apply_stat_shifts();
+        self.sync_stats();
+    }
+
     pub(super) fn send_world_label(&mut self, label: &str) {
         let objects = std::mem::take(&mut self.objects);
         let mut interpreter = Interpreter::with_objects(

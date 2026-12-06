@@ -159,9 +159,11 @@ pub fn tile_glyph(editor: &Editor, x: i16, y: i16) -> char {
     }
     match tile.element {
         E_EMPTY => ' ',
-        E_OBJECT => stat_at(editor, x, y)
-            .map(|stat| cp437_char(stat.p1))
-            .unwrap_or('?'),
+        // `ElementObjectDraw` reads `Board.Stats[GetStatIdAt(x, y)].P1`
+        // (`SRC/ELEMENTS.PAS:949-952`). A statless object reads `Board.Stats[-1]`
+        // at `Tiles[61][15].Color`, which is `0` after `BoardCreate`
+        // (`SRC/GAME.PAS:291-298`), so it draws a blank cell rather than `?`.
+        E_OBJECT => stat_at(editor, x, y).map_or(cp437_char(0), |stat| cp437_char(stat.p1)),
         E_PLAYER => cp437_char(2),
         element if element >= E_TEXT_MIN => cp437_char(tile.color),
         E_INVISIBLE => {
@@ -321,11 +323,11 @@ fn copied_tile_glyph(editor: &Editor) -> char {
         }
         // `ElementDefs[element].HasDrawProc` calls `DrawProc(copiedX, copiedY, ch)`
         // against the live board and stats at `(copied_x, copied_y)`
-        // (`SRC/EDITOR.PAS:136-140`).
+        // (`SRC/EDITOR.PAS:136-140`). For an object, `ElementObjectDraw` reads
+        // `Board.Stats[GetStatIdAt(...)].P1`; a statless position reads
+        // `Board.Stats[-1].P1 = 0`, drawing a blank cell rather than `?`.
         E_OBJECT => stat_at(editor, editor.copied_x, editor.copied_y)
-            .map(|stat| cp437_char(stat.p1))
-            .or_else(|| editor.copied_stat.as_ref().map(|stat| cp437_char(stat.p1)))
-            .unwrap_or('?'),
+            .map_or(cp437_char(0), |stat| cp437_char(stat.p1)),
         E_CONVEYOR_CW | E_CONVEYOR_CCW | E_TRANSPORTER | E_STAR | E_BOMB | E_DUPLICATOR
         | E_PUSHER | E_SPINNING_GUN | E_BLINK_WALL | E_LINE => cp437_char(dynamic_character(
             editor,
@@ -1014,6 +1016,36 @@ mod tests {
             sidebar_rows(&editor)[22].chars().nth(7),
             Some(' '),
             "DOS shows the text element's blank character, not the text byte"
+        );
+    }
+
+    // Reference: `ElementObjectDraw` reads `Board.Stats[GetStatIdAt(x, y)].P1`
+    // (`SRC/ELEMENTS.PAS:949-952`), and `EditorDrawSidebar` calls `DrawProc`
+    // at `(copiedX, copiedY)` (`SRC/EDITOR.PAS:136-140`). A statless `E_OBJECT`
+    // reads `Board.Stats[-1].P1 = 0`, rendering a blank cell in both the board
+    // and the copied-tile preview even if `copied_stat` still holds an old `P1`.
+    #[test]
+    fn statless_object_and_copied_preview_draw_blank_in_dos() {
+        let mut editor = editor();
+        editor.board_mut().stats.truncate(1);
+        editor.board_mut().tiles[4][4] = Tile {
+            element: crate::engine::E_OBJECT,
+            color: 0x0E,
+        };
+        assert_eq!(tile_glyph(&editor, 5, 5), cp437_char(0));
+
+        let mut stale_stat = editor.board().stats[0].clone();
+        stale_stat.p1 = b'Z';
+        editor.copied_tile = Tile {
+            element: crate::engine::E_OBJECT,
+            color: 0x0E,
+        };
+        editor.copied_stat = Some(stale_stat);
+        editor.copied_x = 5;
+        editor.copied_y = 5;
+        assert_eq!(
+            sidebar_rows(&editor)[22].chars().nth(7),
+            Some(cp437_char(0))
         );
     }
 

@@ -64,9 +64,13 @@ is malformed or relies on undefined behavior.
 
 - **Statless `E_OBJECT` glyph.** `ElementObjectDraw` indexes
   `Board.Stats[GetStatIdAt(x, y)].P1`; when no stat occupies the tile,
-  `GetStatIdAt` returns `-1`, so the reference reads before the array with range
-  checking off (`SRC/ELEMENTS.PAS:949-952`). The result is undefined. The port
-  renders `?` (DIV-008; safety fallback signed off 2026-11-09).
+  `GetStatIdAt` returns `-1`. `Board.Stats[-1]` is not undefined memory: `TBoard`
+  places `Stats` directly after `Tiles[0..61][0..26]` and `StatCount`
+  (`SRC/GAMEVARS.PAS:80-92, 130-136`), and `BoardCreate` fills the outer border
+  with `TileBoardEdge (1,0)` (`SRC/GAME.PAS:291-298`), so `P1` is
+  `Tiles[61][15].Color` = 0. The port draws the deterministic blank glyph and
+  models the same record for statless touch, passages, and bombs (DIV-008, now
+  `CLOSED`; pinned by `tests/statless_quirks.rs`).
 - **Unchecked arrays and crashes.** The port does not reproduce out-of-bounds
   tile/stat access, integer overflow, or division-by-zero crashes. It uses
   bounds checks and typed errors; truly out-of-grid clone steps are blocked
@@ -238,9 +242,12 @@ is malformed or relies on undefined behavior.
 These are the reference behaviors that are unsafe, non-portable, or tied to DOS
 hardware. The port documents a substitute and keeps the safer behavior.
 
-1. **Undefined behavior from unchecked arrays.** Reading `Board.Stats[-1]` or
-   indexing outside the tile border is not a defined ZZT behavior; the port uses
-   safe fallbacks (DIV-008, DIV-101).
+1. **Undefined behavior from unchecked arrays.** True out-of-grid tile indexing
+   (`Tiles[0..61][0..26]` is the reference border, not the play field), and
+   out-of-range stat-table reads beyond that border, are not defined behaviors;
+   the port uses bounds checks and safe fallbacks there (DIV-101). The
+   `Board.Stats[-1]` record is *not* in this class: it is a deterministic alias
+   of the border ring and is modeled explicitly (DIV-008, `CLOSED`).
 2. **The 20,000-byte save-buffer overflow.** The reference writes into a fixed
    buffer without a bounds check; the port uses the format's 16-bit length and
    rejects records it cannot encode (DIV-100).

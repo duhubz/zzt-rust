@@ -552,6 +552,14 @@ fn duplicator_player_front_passage_teleports_with_the_player_delta() {
     // (`SRC/GAME.PAS:1341-1346`); the next paused move writes `E_PLAYER`
     // (`1548-1556`).
     assert_eq!(engine.tile(10, 10).unwrap().element, E_PASSAGE);
+    // Koopo duplicator tail: after the passage changes boards, the reference's
+    // `with Board.Stats[statId]` still writes `P1`/`Cycle` to the same index on
+    // the resulting board (`SRC/ELEMENTS.PAS:1002-1006`). The duplicator was
+    // stat 1 on board 0, so board 1's stat 1 (the passage, `P2 = 0`) is
+    // overwritten with `P1 = 0` and `Cycle = (9 - 0) * 3` (DIV-124).
+    let koopo = &engine.board().stats[1];
+    assert_eq!(koopo.p1, 0);
+    assert_eq!(koopo.cycle, 27);
 }
 
 // Reference: the duplicator front touch uses the player's `InputDeltaX/Y`, not

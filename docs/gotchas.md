@@ -106,11 +106,18 @@ Durable implementation traps and environment requirements for maintainers.
   `Bad command <text>`); both `ERR: ` display sites use it. `#BECOME`/`#PUT`/
   `#CHANGE` tile-parse failures map to their reference variants, not the generic
   `BadObjectKind`.
-- A statless `E_OBJECT` tile renders `?`; the reference reads
-  `Board.Stats[-1]` (`SRC/ELEMENTS.PAS:949-952`) with range checking off, so its
-  result is undefined. This is the accepted safety fallback DIV-008.
-- Statless dynamic elements use documented safe fallbacks: pusher 31
-  (DIV-171, wiki `Pusher`), bomb 11, duplicator 250, and transporter 197. Blink
+- A statless `E_OBJECT` tile reads `Board.Stats[-1].P1`
+  (`SRC/ELEMENTS.PAS:949-952`). This is not undefined memory: it aliases
+  `Board.Tiles[61][15].Color` (`SRC/GAMEVARS.PAS:130-136`), which `BoardCreate`
+  sets to 0 (`SRC/GAME.PAS:291-298`), so it draws a blank cell (not `?`).
+  `EngineState::dummy_stat` models the record for statless touch (`OopSend(+1,
+  'TOUCH', false)`, ignores `#LOCK`), statless passage destination (`P3 = 0`),
+  and statless bomb activation (`P1 := 9`). DIV-008 is `CLOSED`; pinned by
+  `tests/statless_quirks.rs`.
+- Statless dynamic elements use the same `Board.Stats[-1]` record: pusher 31
+  (StepX/StepY = 256 fallthrough), bomb 11 (P1 = 0), duplicator 250, and
+  transporter 197 (a documented safety fallback because the real EW index is
+  out of range, DIV-178). Blink
   wall 206 is an unconditional draw constant (`SRC/ELEMENTS.PAS:797-800`), not
   a stat read. A statless slime touch guards the missing stat and turns the
   tile breakable instead of crashing; the reference reads `Board.Stats[-1]`
