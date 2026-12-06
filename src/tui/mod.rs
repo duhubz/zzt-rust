@@ -56,7 +56,7 @@ use self::cycle::{
     MonitorTransition, apply_clone_movement_blips, apply_loaded_engine, apply_player_key_requests,
     cycle_blocks_tick, cycle_key_at, is_monitor_command_key, monitor_transition, start_play,
 };
-pub use self::cycle::{apply_play_key, step_trace_tick};
+pub use self::cycle::{apply_play_key, step_dos_tick, step_trace_tick};
 pub(crate) use self::draw::draw_too_small;
 use self::draw::{DrawFlags, draw};
 use self::game_flow::{GameFlow, Mode};

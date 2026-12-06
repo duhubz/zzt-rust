@@ -113,12 +113,23 @@ python3 extras/differential/dbx_oracle.py doctor
 python3 extras/differential/dbx_oracle.py calibrate TOWN.ZZT --out extras/differential/dumps/dbx/cal
 python3 extras/differential/dbx_oracle.py run TOWN.ZZT \
     --script extras/differential/dbxconfig/probe.example.script \
-    --addresses extras/differential/dbxconfig/addresses.json
-python3 extras/differential/dbx_oracle.py compare dumps/dbx/probe/a.bin port.bin
+    --addresses extras/differential/dbxconfig/addresses.json \
+    --out extras/differential/dumps/dbx/probe_dos
+cargo run --example dbx_port_replay -- TOWN.ZZT \
+    --script extras/differential/dbxconfig/probe.example.script \
+    --out extras/differential/dumps/dbx/probe_port
+python3 extras/differential/dbx_oracle.py compare-dir \
+    extras/differential/dumps/dbx/probe_dos \
+    extras/differential/dumps/dbx/probe_port
 python3 extras/differential/dbx_oracle.py selftest
 ```
 
-`--zzt-dir`, `--dosbox`, `--cycles`, and `--addresses` follow the subcommand.
+`--zzt-dir`, `--dosbox`, `--cycles`, `--addresses`, and `--verbose` follow the
+subcommand. Probe scripts support `key <name>` (including `shift+<dir>`),
+`pin <seed> <tick>`, `wait <n>`, `wait_pause`, `wait_window`, and
+`capture <name>` (emitting `<name>.bin`, `<name>.txt`, and `<name>.state.json`
+with `World.Info`, `Board` tiles/stats, `RandSeed`, `CurrentTick`, and
+`GamePaused`).
 
 `ZZT.EXE` ships no symbol map, so `addresses.json` (see
 `dbxconfig/addresses.example.json`) must be calibrated once against the real

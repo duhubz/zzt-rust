@@ -1100,6 +1100,49 @@ pub fn step_trace_tick(
     board_screen: &mut ScreenBuffer,
     text_window_board: &mut Option<BoardSnapshot>,
 ) -> Result<(), EngineError> {
+    step_play_tick(
+        engine,
+        flow,
+        last_direction,
+        keys,
+        board_screen,
+        text_window_board,
+        true,
+    )
+}
+
+/// Same as [`step_trace_tick`], but leaves deferred post-window actions (such
+/// as `ElementScrollTouch`'s `RemoveStat` after `TextWindowSelect`) pending
+/// while the window is open, matching genuine `ZZT.EXE` 3.2.
+#[doc(hidden)]
+pub fn step_dos_tick(
+    engine: &mut Engine,
+    flow: &mut GameFlow,
+    last_direction: &mut Option<(i16, i16)>,
+    keys: &[KeyEvent],
+    board_screen: &mut ScreenBuffer,
+    text_window_board: &mut Option<BoardSnapshot>,
+) -> Result<(), EngineError> {
+    step_play_tick(
+        engine,
+        flow,
+        last_direction,
+        keys,
+        board_screen,
+        text_window_board,
+        false,
+    )
+}
+
+fn step_play_tick(
+    engine: &mut Engine,
+    flow: &mut GameFlow,
+    last_direction: &mut Option<(i16, i16)>,
+    keys: &[KeyEvent],
+    board_screen: &mut ScreenBuffer,
+    text_window_board: &mut Option<BoardSnapshot>,
+    complete_blocked_oop: bool,
+) -> Result<(), EngineError> {
     use crate::engine::WindowOrigin;
 
     // Drive the live `PlayUi` screen/drain/text-window path directly so trace
@@ -1219,9 +1262,10 @@ pub fn step_trace_tick(
         }
     }
 
-    // The oracle's instrumented `TextWindowSelect` returns immediately and
-    // keeps the window active, so complete deferred scroll/step actions here.
-    if engine.text_window().is_some() {
+    // The Free Pascal oracle's instrumented `TextWindowSelect` returns
+    // immediately and keeps the window active, so complete deferred
+    // scroll/step actions only when requested by `step_trace_tick`.
+    if complete_blocked_oop && engine.text_window().is_some() {
         engine.complete_blocked_oop_pass();
     }
     ui.drain(engine);
@@ -1239,7 +1283,7 @@ pub fn step_trace_tick(
         let _ = engine.take_monitor_exit_requested();
         let _ = engine.take_player_key_requests();
     }
-    if engine.text_window().is_some() {
+    if complete_blocked_oop && engine.text_window().is_some() {
         engine.complete_blocked_oop_pass();
     }
     ui.drain(engine);
