@@ -86,6 +86,7 @@ fn board_list_scrolls_the_selected_row_into_the_text_window() {
         items: (0..40).map(|index| format!("Board {index}")).collect(),
         paths: Vec::new(),
         selected: 30,
+        hint_shown: false,
     });
     let view = editor_text_window_view(&editor, &session).expect("text window");
     let grid = crate::tui::text_window::cells(&view.as_view());
@@ -730,6 +731,34 @@ fn board_list_shows_the_link_hint_on_a_bang_row() {
         view.title.contains("Press ENTER for more info"),
         "DOS replaces the list title with the link hint; got {:?}",
         view.title
+    );
+}
+
+// Reference: `TextWindowDrawOpen` draws `state.Title` and `TextWindowSelect`
+// replaces it with `#174'Press ENTER for more info'#175` only when
+// `newLinePos <> LinePos` moves onto a `!` line (`SRC/TXTWIND.PAS:350-358`,
+// RUNTIME-CONFIRMED against ZZT.EXE 3.2 on `BQUE.ZZT`'s `!;StArT BoARd`).
+#[test]
+fn board_list_keeps_title_on_initial_open_of_bang_board() {
+    let mut editor = Editor::new_world();
+    editor.append_board("!;StArT BoARd").unwrap();
+    editor.select_board(1).unwrap();
+    let mut session = Session::new(&mut editor);
+    session.open_switch_boards(&editor);
+
+    let initial = editor_text_window_view(&editor, &session).expect("board list view");
+    assert_eq!(
+        initial.title, "Switch boards",
+        "initial open on a `!`-prefixed board must keep Switch boards"
+    );
+
+    session.handle_list_key(&mut editor, KeyCode::Up);
+    session.handle_list_key(&mut editor, KeyCode::Down);
+    let after_move = editor_text_window_view(&editor, &session).expect("board list view");
+    assert!(
+        after_move.title.contains("Press ENTER for more info"),
+        "moving onto the `!` row replaces the title; got {:?}",
+        after_move.title
     );
 }
 

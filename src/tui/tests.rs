@@ -6451,6 +6451,65 @@ fn modal_keys_yield_before_stage_d_and_later_stats_then_resume_or_abort() {
     let _ = fs::remove_dir_all(&directory);
 }
 
+// Reference: closing a Stage C modal (`GameDebugPrompt`) inside `step_dos_tick`
+// resumes and completes the parked cycle once (`SRC/GAME.PAS:1573-1586`) without
+// running a second `engine.tick()` in the same call. RUNTIME-CONFIRMED against
+// real ZZT.EXE 3.2.
+#[test]
+fn step_dos_tick_modal_close_advances_exactly_one_cycle() {
+    let mut engine = Engine::from_board(test_board("ModalTick"), test_info());
+    engine.state_mut().tick = 10;
+    let mut flow = GameFlow::new(None, "ModalTick", 0);
+    let mut last_direction = None;
+    let mut board_screen = render::ScreenBuffer::rebuild(&engine);
+    let mut text_window_board = None;
+
+    step_dos_tick(
+        &mut engine,
+        &mut flow,
+        &mut last_direction,
+        &[key(KeyCode::Char('?'))],
+        &mut board_screen,
+        &mut text_window_board,
+    )
+    .expect("open debug prompt");
+    assert_eq!(flow.mode(), Mode::DebugPrompt);
+    assert_eq!(
+        engine.state().tick,
+        11,
+        "Stage A advances CurrentTick once at cycle start (10 -> 11)"
+    );
+
+    for ch in "ammo".chars() {
+        step_dos_tick(
+            &mut engine,
+            &mut flow,
+            &mut last_direction,
+            &[key(KeyCode::Char(ch))],
+            &mut board_screen,
+            &mut text_window_board,
+        )
+        .expect("type debug char");
+    }
+    step_dos_tick(
+        &mut engine,
+        &mut flow,
+        &mut last_direction,
+        &[key(KeyCode::Enter)],
+        &mut board_screen,
+        &mut text_window_board,
+    )
+    .expect("accept debug prompt");
+
+    assert_eq!(flow.mode(), Mode::Playing);
+    assert_eq!(engine.info().ammo, 5);
+    assert_eq!(
+        engine.state().tick,
+        11,
+        "closing a modal must finish only the parked cycle without ticking a second cycle"
+    );
+}
+
 // N5. Reference: `TextWindowSelect` calls `InputUpdate` in its loop
 // (`SRC/TXTWIND.PAS:287`); a Shift+Right accept sets `InputDeltaX = 1`
 // (`SRC/INPUT.PAS:225-242`), and `ElementPlayerTick` then steps the player

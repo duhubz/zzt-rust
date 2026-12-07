@@ -190,6 +190,10 @@ struct ListState {
     /// Paths for `LoadWorld`; `None` for the `Exit` entry.
     paths: Vec<Option<PathBuf>>,
     selected: usize,
+    /// `TextWindowSelect` draws `«Press ENTER for more info»` only after a
+    /// selection move (`newLinePos <> LinePos`) lands on a `!` line
+    /// (`SRC/TXTWIND.PAS:350-358`); initial open keeps `title`.
+    hint_shown: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -1418,7 +1422,11 @@ fn editor_text_window_view(
         // (`SRC/EDITOR.PAS:1092-1105`); `GameWorldLoad` titles its window
         // "ZZT Worlds" (`SRC/GAME.PAS:829-871`).
         return Some(crate::tui::text_window::OwnedView::new(
-            text_window_title_with_hint(&state.title, &state.items, Some(state.selected)),
+            text_window_title_with_hint(
+                &state.title,
+                &state.items,
+                state.hint_shown.then_some(state.selected),
+            ),
             state.items.clone(),
             Some(state.selected),
             Some(0),

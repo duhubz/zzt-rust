@@ -1165,6 +1165,7 @@ fn step_play_tick(
     let mut stage_a_ran = false;
     let mut player_ticks = false;
     let mut just_paused = false;
+    let mut modal_resumed = false;
 
     for &key in keys {
         if engine.text_window().is_some() {
@@ -1257,6 +1258,7 @@ fn step_play_tick(
             let _ = apply_play_key(engine, flow, last_direction, key);
             if flow.tick_allowed() && engine.has_modal_resume() {
                 engine.resume_after_modal(0)?;
+                modal_resumed = true;
                 if engine.take_reentered() || engine.take_passage_paused() {
                     flow.begin_paused();
                 }
@@ -1278,6 +1280,7 @@ fn step_play_tick(
 
     if engine.text_window().is_none()
         && !engine.has_modal_resume()
+        && !modal_resumed
         && (flow.tick_allowed() || just_paused)
     {
         engine.tick()?;

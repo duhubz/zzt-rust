@@ -383,6 +383,7 @@ impl Session {
             items,
             paths: Vec::new(),
             selected,
+            hint_shown: false,
         });
     }
 
@@ -402,10 +403,12 @@ impl Session {
             items,
             paths,
             selected: 0,
+            hint_shown: false,
         });
     }
 
     pub(super) fn handle_list_key(&mut self, editor: &mut Editor, code: KeyCode) {
+        let previous_selected = self.list.as_ref().map(|state| state.selected);
         match code {
             // `TextWindowSelect` moves on `InputDeltaY` (`SRC/TXTWIND.PAS:289-290`),
             // which `InputUpdate` maps from Up/keypad `8` and Down/keypad `2`
@@ -413,6 +416,12 @@ impl Session {
             KeyCode::Up | KeyCode::Char('8') => {
                 if let Some(state) = self.list.as_mut() {
                     state.selected = state.selected.saturating_sub(1);
+                    if previous_selected != Some(state.selected) {
+                        state.hint_shown = state
+                            .items
+                            .get(state.selected)
+                            .is_some_and(|line| line.starts_with('!'));
+                    }
                 }
                 return;
             }
@@ -421,6 +430,12 @@ impl Session {
                     && state.selected + 1 < state.items.len()
                 {
                     state.selected += 1;
+                    if previous_selected != Some(state.selected) {
+                        state.hint_shown = state
+                            .items
+                            .get(state.selected)
+                            .is_some_and(|line| line.starts_with('!'));
+                    }
                 }
                 return;
             }
@@ -429,12 +444,24 @@ impl Session {
             KeyCode::PageUp => {
                 if let Some(state) = self.list.as_mut() {
                     state.selected = state.selected.saturating_sub(14);
+                    if previous_selected != Some(state.selected) {
+                        state.hint_shown = state
+                            .items
+                            .get(state.selected)
+                            .is_some_and(|line| line.starts_with('!'));
+                    }
                 }
                 return;
             }
             KeyCode::PageDown => {
                 if let Some(state) = self.list.as_mut() {
                     state.selected = (state.selected + 14).min(state.items.len().saturating_sub(1));
+                    if previous_selected != Some(state.selected) {
+                        state.hint_shown = state
+                            .items
+                            .get(state.selected)
+                            .is_some_and(|line| line.starts_with('!'));
+                    }
                 }
                 return;
             }
@@ -518,7 +545,13 @@ impl Session {
         if let Some(index) = matched
             && let Some(state) = self.list.as_mut()
         {
-            state.selected = index;
+            if state.selected != index {
+                state.selected = index;
+                state.hint_shown = state
+                    .items
+                    .get(index)
+                    .is_some_and(|line| line.starts_with('!'));
+            }
             // `InputKeyPressed := #0` keeps the select loop open
             // (`SRC/TXTWIND.PAS:326`).
             return true;

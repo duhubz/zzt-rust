@@ -116,6 +116,7 @@ fn run() -> Result<()> {
     let mut world_path: Option<PathBuf> = None;
     let mut script_path: Option<PathBuf> = None;
     let mut out_dir: Option<PathBuf> = None;
+    let mut save_path: Option<PathBuf> = None;
 
     let mut i = 0;
     while i < args.len() {
@@ -132,9 +133,15 @@ fn run() -> Result<()> {
                 ));
                 i += 2;
             }
+            "--save" => {
+                save_path = Some(PathBuf::from(
+                    args.get(i + 1).ok_or("missing value for --save")?,
+                ));
+                i += 2;
+            }
             "--help" | "-h" => {
                 println!(
-                    "usage: dbx_port_replay <WORLD.ZZT> --script <probe.script> --out <out_dir>"
+                    "usage: dbx_port_replay <WORLD.ZZT|GAME.SAV> --script <probe.script> --out <out_dir> [--save <out.sav>]"
                 );
                 return Ok(());
             }
@@ -162,26 +169,41 @@ fn run() -> Result<()> {
         .map(|&b| cp437_char(b))
         .collect();
 
-    // Mirror startup title-screen monitor entry (`GAME.PAS:1493, 1503-1504`):
-    // `GameTitleLoop` opens board 0 and runs `DisplayMessage(0, '')`, which
-    // removes any saved `(0, 0)` stat on board 0 and writes its `Under` into
-    // `Board.Tiles[0][0]`. Menu `P` reloads the world via `WorldLoad` without
-    // calling `BoardCreate`, carrying `Board.Tiles[0][0]` into play.
-    let mut title_world = world.clone();
-    title_world.info.current_board = 0;
-    let mut title_engine = Engine::new_without_initial_hint(&title_world)?;
-    title_engine.enter_monitor();
-    let carried_tile_0_0 = title_engine.state().tile_0_0();
+    let is_sav = world_path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("sav"));
 
-    // Mirror menu `P` play entry (`SRC/GAME.PAS:1636-1644`): load full world
-    // without initial hint, run `BoardChange` on the current board, `BoardEnter`,
-    // and start paused.
-    let mut engine = Engine::new_without_initial_hint(&world)?;
-    engine.state_mut().set_tile_0_0(carried_tile_0_0);
-    engine.board_change_to_current();
-    engine.begin_play();
-    engine.begin_paused();
-    engine.state_mut().clear_screen_events();
+    let mut engine = if is_sav {
+        // Mirror menu `R` restore (`SRC/GAME.PAS:1659-1665`): restore saved
+        // game without `BoardEnter` so `StartPlayerX/Y` stays preserved.
+        let mut restored = Engine::load_game(&world_path)?;
+        restored.begin_paused();
+        restored.state_mut().clear_screen_events();
+        restored
+    } else {
+        // Mirror startup title-screen monitor entry (`GAME.PAS:1493, 1503-1504`):
+        // `GameTitleLoop` opens board 0 and runs `DisplayMessage(0, '')`, which
+        // removes any saved `(0, 0)` stat on board 0 and writes its `Under` into
+        // `Board.Tiles[0][0]`. Menu `P` reloads the world via `WorldLoad` without
+        // calling `BoardCreate`, carrying `Board.Tiles[0][0]` into play.
+        let mut title_world = world.clone();
+        title_world.info.current_board = 0;
+        let mut title_engine = Engine::new_without_initial_hint(&title_world)?;
+        title_engine.enter_monitor();
+        let carried_tile_0_0 = title_engine.state().tile_0_0();
+
+        // Mirror menu `P` play entry (`SRC/GAME.PAS:1636-1644`): load full world
+        // without initial hint, run `BoardChange` on the current board, `BoardEnter`,
+        // and start paused.
+        let mut play = Engine::new_without_initial_hint(&world)?;
+        play.state_mut().set_tile_0_0(carried_tile_0_0);
+        play.board_change_to_current();
+        play.begin_play();
+        play.begin_paused();
+        play.state_mut().clear_screen_events();
+        play
+    };
 
     let mut board_screen = ScreenBuffer::rebuild(&engine);
     let mut text_window_board: Option<BoardSnapshot> = None;
@@ -235,6 +257,10 @@ fn run() -> Result<()> {
                 write_capture(&out_dir, &name, &engine, &board_screen, &flow)?;
             }
         }
+    }
+
+    if let Some(path) = save_path {
+        engine.save_game(&path)?;
     }
 
     println!("wrote port captures to {}", out_dir.display());
@@ -297,12 +323,12 @@ fn wait_one_cycle_break(
         text_window_board,
     )?;
 
-    // In DOS, `TextWindowSelect` blocks inside the stat tick and consumes keys
-    // until closed, then finishes the remaining stats in the same cycle before
-    // returning to `GAME.PAS:1584`.
-    while engine.text_window().is_some() {
+    // In DOS, `TextWindowSelect` and `GameDebugPrompt` (`SidebarPromptString`)
+    // block inside the stat tick and consume keys until closed, then finish the
+    // remaining stats in the same cycle before returning to `GAME.PAS:1584`.
+    while engine.text_window().is_some() || flow.mode() == Mode::DebugPrompt {
         let Some(key) = key_queue.pop_front() else {
-            return Err("text window opened mid-cycle with no closing key queued".into());
+            return Err("blocking modal opened mid-cycle with no closing key queued".into());
         };
         step_dos_tick(
             engine,
