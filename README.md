@@ -1,6 +1,7 @@
-# zzt-port
+# zzt-rust
 
 [![CI](https://github.com/duhubz/zzt-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/duhubz/zzt-rust/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/duhubz/zzt-rust)](https://github.com/duhubz/zzt-rust/releases/latest)
 [![Play in Browser](https://img.shields.io/badge/Play%20in%20Browser-WebAssembly-0055aa)](https://duhubz.github.io/zzt-rust/)
 
 A modern, cross-platform Rust port of **ZZT** (1991, Tim Sweeney) built for
@@ -57,14 +58,17 @@ Because Tim Sweeney's original source code was lost, the behavioral reference is
 - **285/285 Reconstruction routines audited:** Every procedure and function in
   `reference/reconstruction-of-zzt/SRC/*.PAS` is mapped to port symbols and
   pinned by specific tests in
-  [`docs/reference-coverage.md`](docs/reference-coverage.md) (1,191 specific
+  [`docs/reference-coverage.md`](docs/reference-coverage.md) (1,195 specific
   citations, 0 weak, 0 seeded — enforced in CI by
   `examples/check_reference_coverage.rs`).
-- **46-world DOSBox-X oracle verification:** Verified against genuine `ZZT.EXE`
-  3.2 running under DOSBox-X (B800 video-memory comparison across 46 official
-  and community worlds: 0 P1 failures, 0 unexplained P2 failures, 0 port panics)
-  and against an instrumented Reconstruction differential oracle across 25
-  deterministic traces.
+- **Live `ZZT.EXE` 3.2 DOSBox-X differential verification:** Verified against
+  genuine `ZZT.EXE` 3.2 across **145+ deterministic cycle-stepped runs**
+  (comparing all 2,000 `B800` video-memory cells plus full `World.Info`,
+  `Board.Info`, 60×25 tile grids, stat tables, OOP bytecode/pointers, and RNG
+  state across official worlds, 28 community/quirk worlds, mechanics gauntlets,
+  bidirectional `.SAV` save/restore, `?` debug cheats, and Editor screens), a
+  46-world static screen sweep (0 P1 failures, 0 unexplained P2 failures, 0
+  port panics), and 25 deterministic Reconstruction oracle traces.
 - **Documented divergences:** Every intentional safety, platform, or format
   substitution is tracked in [`docs/divergences.md`](docs/divergences.md) (0
   open, 0 scheduled) and explained in
