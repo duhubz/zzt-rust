@@ -13,14 +13,16 @@
   libxrandr,
 }:
 
-rustPlatform.buildRustPackage rec {
+rustPlatform.buildRustPackage (finalAttrs: {
   pname = "zzt-rust";
   version = "1.0.1";
+
+  __structuredAttrs = true;
 
   src = fetchFromGitHub {
     owner = "duhubz";
     repo = "zzt-rust";
-    tag = "v${version}";
+    tag = "v${finalAttrs.version}";
     hash = "sha256-YndXVew9E6trNUnzID09BNAFsYxp3Rx2W4iMH42w0bg=";
   };
 
@@ -79,4 +81,4 @@ rustPlatform.buildRustPackage rec {
     mainProgram = "zzt-rust";
     platforms = lib.platforms.linux;
   };
-}
+})
