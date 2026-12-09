@@ -101,7 +101,17 @@ jobs:
       - name: Upload release archive
         uses: actions/upload-artifact@v7
         with:
-          path: dist/*
+          name: zzt-rust-${{ github.ref_name }}-${{ matrix.target }}
+          path: dist/zzt-rust-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.archive }}
+          archive: false
+          retention-days: 7
+
+      - name: Upload Debian .deb (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: zzt-rust-${{ github.ref_name }}-linux-amd64-deb
+          path: dist/*.deb
           archive: false
           retention-days: 7
 
