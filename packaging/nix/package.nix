@@ -7,7 +7,10 @@
   udev,
   libxkbcommon,
   wayland,
-  xorg,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
 }:
 
 rustPlatform.buildRustPackage rec {
@@ -32,10 +35,10 @@ rustPlatform.buildRustPackage rec {
     udev
     libxkbcommon
     wayland
-    xorg.libX11
-    xorg.libXcursor
-    xorg.libXi
-    xorg.libXrandr
+    libx11
+    libxcursor
+    libxi
+    libxrandr
   ];
 
   postInstall = ''
@@ -61,10 +64,10 @@ rustPlatform.buildRustPackage rec {
       lib.makeLibraryPath [
         libxkbcommon
         wayland
-        xorg.libX11
-        xorg.libXcursor
-        xorg.libXi
-        xorg.libXrandr
+        libx11
+        libxcursor
+        libxi
+        libxrandr
       ]
     }" "$out/bin/zzt-rust"
   '';
