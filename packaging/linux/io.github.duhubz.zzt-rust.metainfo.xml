@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.duhubz.zzt-rust</id>
+  <name>zzt-rust</name>
+  <summary>Modern cross-platform Rust port of ZZT 3.2 (1991)</summary>
+  <developer id="io.github.duhubz">
+    <name>duhubz</name>
+  </developer>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      zzt-rust is a modern, cross-platform Rust port of Tim Sweeney's classic
+      1991 DOS game ZZT, built for behavioral and file-format fidelity to
+      ZZT 3.2. Play existing .ZZT worlds, resume .SAV games, and edit boards
+      in a native IBM EGA graphical window or classic terminal UI.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Authentic 8x14 IBM EGA Code Page 437 bitmap font with 4:3 CRT or native scaling and optional CRT scanlines</li>
+      <li>Classic 80x25 terminal mode (--tui) with IBM CGA 16-color palette</li>
+      <li>Complete ZZT 3.2 gameplay, ZZT-OOP interpreter, and built-in world editor</li>
+      <li>Reference-faithful 18.2 Hz PIT timing and PC-speaker square-wave audio synthesis</li>
+      <li>Keyboard and game controller support</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.duhubz.zzt-rust.desktop</launchable>
+  <url type="homepage">https://github.com/duhubz/zzt-rust</url>
+  <url type="bugtracker">https://github.com/duhubz/zzt-rust/issues</url>
+  <url type="vcs-browser">https://github.com/duhubz/zzt-rust</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>ZZT title and monitor screen with authentic 8x14 EGA font</caption>
+      <image>https://raw.githubusercontent.com/duhubz/zzt-rust/main/docs/images/title.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The Armory board in Town of ZZT</caption>
+      <image>https://raw.githubusercontent.com/duhubz/zzt-rust/main/docs/images/armory.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The Cave board in Town of ZZT</caption>
+      <image>https://raw.githubusercontent.com/duhubz/zzt-rust/main/docs/images/cave.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Game</category>
+    <category>ActionGame</category>
+    <category>AdventureGame</category>
+  </categories>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-fantasy">mild</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="1.0.0" date="2026-12-09">
+      <description>
+        <p>Initial 1.0.0 release with full ZZT 3.2 gameplay, ZZT-OOP, world editor, native EGA window, TUI, and WebAssembly browser player.</p>
+      </description>
+    </release>
+  </releases>
+</component>

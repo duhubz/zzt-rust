@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ZZT (zzt-rust)
+GenericName=Classic DOS Action-Adventure Game
+Comment=Modern cross-platform Rust port of Tim Sweeney's 1991 DOS game ZZT 3.2
+Exec=zzt-rust /usr/share/zzt-rust/DEMO.ZZT
+Icon=io.github.duhubz.zzt-rust
+Terminal=false
+Categories=Game;ActionGame;AdventureGame;
+Keywords=zzt;dos;retro;ascii;cp437;ega;adventure;editor;
+StartupNotify=true

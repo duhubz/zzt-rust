@@ -92,10 +92,16 @@ jobs:
           Copy-Item -Path "reference/reconstruction-of-zzt/DOC/*.HLP" -Destination "stage/$name/"
           Compress-Archive -Path "stage/$name" -DestinationPath "dist/$name.zip" -Force
 
+      - name: Package Debian .deb (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: sh scripts/build-deb.sh "${TAG}" dist
+
       - name: Upload release archive
         uses: actions/upload-artifact@v7
         with:
-          path: dist/zzt-rust-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.archive }}
+          path: dist/*
           archive: false
           retention-days: 7
 
