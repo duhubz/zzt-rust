@@ -51,6 +51,11 @@
     <content_attribute id="violence-fantasy">mild</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.0.1" date="2026-12-09">
+      <description>
+        <p>Added Linux freedesktop desktop entry, AppStream metadata, icons, and distribution packaging.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-09">
       <description>
         <p>Initial 1.0.0 release with full ZZT 3.2 gameplay, ZZT-OOP, world editor, native EGA window, TUI, and WebAssembly browser player.</p>
