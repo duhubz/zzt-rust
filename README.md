@@ -22,7 +22,7 @@ via **[GitHub Pages](https://duhubz.github.io/zzt-rust/)**.
 <table align="center">
   <tr>
     <td align="center"><img src="docs/images/title.png" alt="ZZT title and monitor screen" width="290"></td>
-    <td align="center"><img src="docs/images/town.png" alt="The Armory board" width="290"></td>
+    <td align="center"><img src="docs/images/armory.png" alt="The Armory board" width="290"></td>
     <td align="center"><img src="docs/images/cave.png" alt="The Cave board" width="290"></td>
   </tr>
   <tr>

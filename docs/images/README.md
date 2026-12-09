@@ -9,7 +9,7 @@ scanlines as the native window and the WebAssembly player.
   ZZT* (640×480, 4:3, scanlines off).
 - `title.png` — *Town of ZZT* title/monitor screen (1280×960, 4:3, light
   scanlines).
-- `town.png` — *The Armory* board.
+- `armory.png` — *The Armory* board.
 - `cave.png` — *The Cave* board.
 - `social-preview.png` — 1280×640 GitHub social preview (upload under
   **Settings → General → Social preview**; the REST API does not expose it).
