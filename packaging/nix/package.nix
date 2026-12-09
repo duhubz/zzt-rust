@@ -18,10 +18,10 @@ rustPlatform.buildRustPackage rec {
     owner = "duhubz";
     repo = "zzt-rust";
     tag = "v${version}";
-    hash = lib.fakeHash;
+    hash = "sha256-YndXVew9E6trNUnzID09BNAFsYxp3Rx2W4iMH42w0bg=";
   };
 
-  cargoHash = lib.fakeHash;
+  cargoHash = "sha256-uJCGeOt8lriM2FE2+g3bXZGfJdbaZBUV8qqeosGGig0=";
 
   nativeBuildInputs = [
     pkg-config
@@ -43,6 +43,7 @@ rustPlatform.buildRustPackage rec {
     install -Dm644 reference/reconstruction-of-zzt/RES/DEMO.ZZT "$out/share/zzt-rust/DEMO.ZZT"
     install -Dm644 reference/reconstruction-of-zzt/DOC/*.HLP -t "$out/share/zzt-rust/"
 
+    mkdir -p "$out/share/applications"
     substitute packaging/linux/io.github.duhubz.zzt-rust.desktop \
       "$out/share/applications/io.github.duhubz.zzt-rust.desktop" \
       --replace-fail "/usr/share/zzt-rust" "$out/share/zzt-rust"
@@ -53,6 +54,19 @@ rustPlatform.buildRustPackage rec {
       "$out/share/icons/hicolor/scalable/apps/io.github.duhubz.zzt-rust.svg"
     install -Dm644 packaging/linux/io.github.duhubz.zzt-rust.png \
       "$out/share/icons/hicolor/256x256/apps/io.github.duhubz.zzt-rust.png"
+  '';
+
+  postFixup = ''
+    patchelf --add-rpath "${
+      lib.makeLibraryPath [
+        libxkbcommon
+        wayland
+        xorg.libX11
+        xorg.libXcursor
+        xorg.libXi
+        xorg.libXrandr
+      ]
+    }" "$out/bin/zzt-rust"
   '';
 
   meta = {
