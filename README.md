@@ -15,6 +15,23 @@ via **[GitHub Pages](https://duhubz.github.io/zzt-rust/)**.
 > and genuine `ZZT.EXE` 3.2 under DOSBox-X (see
 > [Fidelity & Verification](#fidelity--verification)).
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="zzt-rust gameplay: the ZZT title screen, then the player walking through Town of ZZT with the native EGA renderer" width="640">
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/images/title.png" alt="ZZT title and monitor screen" width="290"></td>
+    <td align="center"><img src="docs/images/town.png" alt="The Armory board" width="290"></td>
+    <td align="center"><img src="docs/images/cave.png" alt="The Cave board" width="290"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Title / monitor screen</sub></td>
+    <td align="center"><sub>The Armory</sub></td>
+    <td align="center"><sub>The Cave</sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - **Native graphical EGA window (default):** Pure-Rust `winit` + `softbuffer`
