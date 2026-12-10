@@ -38,8 +38,7 @@ modules:
     sources:
       - type: archive
         url: https://github.com/duhubz/zzt-rust/archive/refs/tags/v1.0.3.tar.gz
-        # Replace with the release tarball's SHA-256 before submitting to Flathub:
-        sha256: REPLACE_WITH_TARBALL_SHA256
+        sha256: 8f6564cedc324721d7347c3f745fccaadc724ee99e2bf56b9db1bfc8aa154234
       # Generate cargo-sources.json with:
       #   flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json
       - cargo-sources.json

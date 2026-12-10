@@ -13,32 +13,13 @@
   libxi,
   libxrandr,
   nix-update-script,
-  writeScript,
-  runtimeShell,
 }:
 
 rustPlatform.buildRustPackage (
   finalAttrs:
-  let
-    # Kept in a separate derivation so the shebang, quoting, and `$@` survive.
-    #
-    # zzt-rust resolves its startup world from `zzt.cfg` (defaulting to `TOWN`)
-    # in the working directory, so a bare `nix run` with neither present lands
-    # on a blank board. Fall back to the bundled demo world in that case only,
-    # preserving the upstream `zzt.cfg`/`TOWN.ZZT` precedence.
-    launcher = writeScript "zzt-rust-launcher" ''
-      #!${runtimeShell}
-      if [ "$#" -eq 0 ] \
-        && [ ! -e zzt.cfg ] && [ ! -e ZZT.CFG ] \
-        && [ ! -e TOWN.ZZT ] && [ ! -e town.zzt ]; then
-        set -- '@out@/share/zzt-rust/DEMO.ZZT'
-      fi
-      exec '@out@/bin/zzt-rust-unwrapped' "$@"
-    '';
-  in
   {
     pname = "zzt-rust";
-    version = "1.0.2";
+    version = "1.0.3";
 
     __structuredAttrs = true;
 
@@ -46,7 +27,7 @@ rustPlatform.buildRustPackage (
       owner = "duhubz";
       repo = "zzt-rust";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-irxQfp6XRHveNxKtwbYoAIYu26bqGYLkYU1HmvKRuIo=";
+      hash = "sha256-KLYqPc72aYYpKCfZKZRyMx0YPJ3PyS528WzfVvFgFew=";
     };
 
     cargoHash = "sha256-rZc3rKGr4bDbiJUBbwQ+725GihEBtTYQi+7tdzZxDtc=";
@@ -83,24 +64,18 @@ rustPlatform.buildRustPackage (
         "$out/share/icons/hicolor/256x256/apps/io.github.duhubz.zzt-rust.png"
     '';
 
-    postFixup =
-      lib.optionalString stdenv.hostPlatform.isLinux ''
-        patchelf --add-rpath "${
-          lib.makeLibraryPath [
-            libxkbcommon
-            wayland
-            libx11
-            libxcursor
-            libxi
-            libxrandr
-          ]
-        }" "$out/bin/zzt-rust"
-      ''
-      + ''
-        mv "$out/bin/zzt-rust" "$out/bin/zzt-rust-unwrapped"
-        install -m755 ${launcher} "$out/bin/zzt-rust"
-        substituteInPlace "$out/bin/zzt-rust" --replace-fail '@out@' "$out"
-      '';
+    postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
+      patchelf --add-rpath "${
+        lib.makeLibraryPath [
+          libxkbcommon
+          wayland
+          libx11
+          libxcursor
+          libxi
+          libxrandr
+        ]
+      }" "$out/bin/zzt-rust"
+    '';
 
     passthru.updateScript = nix-update-script { };
 
