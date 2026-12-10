@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,6 +27,13 @@ jobs:
             target: macos-aarch64
             archive: tar.gz
             bin: zzt-rust
+          # GitHub's macOS runners are Apple Silicon, so the Intel build is a
+          # cross-compile against the universal macOS SDK.
+          - os: macos-latest
+            target: macos-x86_64
+            archive: tar.gz
+            bin: zzt-rust
+            rust_target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -52,7 +60,21 @@ jobs:
         run: ./scripts/check.ps1
 
       - name: Build release binary
+        if: matrix.rust_target == ''
         run: cargo build --release --locked
+
+      - name: Build cross-compiled release binary
+        if: matrix.rust_target != ''
+        shell: bash
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+          BIN: ${{ matrix.bin }}
+        run: |
+          rustup target add "${RUST_TARGET}"
+          cargo build --release --locked --target "${RUST_TARGET}"
+          # Keep the packaging steps target-agnostic.
+          cp "target/${RUST_TARGET}/release/${BIN}" target/release/
+          file "target/release/${BIN}"
 
       - name: Package release archive (Unix)
         if: matrix.archive == 'tar.gz'
@@ -117,6 +139,9 @@ jobs:
 
   publish:
     needs: build
+    # Manual workflow_dispatch runs build and upload artifacts but must not
+    # publish a release, since `github.ref_name` is then a branch name.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
