@@ -34,16 +34,19 @@ rustPlatform.buildRustPackage (finalAttrs: {
     pkg-config
   ];
 
-  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
-    alsa-lib
-    udev
-  ];
+  buildInputs =
+    lib.optionals stdenv.hostPlatform.isLinux [
+      alsa-lib
+      udev
+    ]
+    # bindgenHook supplies libclang for coreaudio-sys' bindgen on Darwin.
+    ++ lib.optionals stdenv.hostPlatform.isDarwin [ rustPlatform.bindgenHook ];
 
   postInstall = ''
     mkdir -p "$out/share/zzt-rust"
     install -m644 assets/ZZT.DAT "$out/share/zzt-rust/ZZT.DAT"
     install -m644 reference/reconstruction-of-zzt/RES/DEMO.ZZT "$out/share/zzt-rust/DEMO.ZZT"
-    install -m644 reference/reconstruction-of-zzt/DOC/*.HLP -t "$out/share/zzt-rust/"
+    install -m644 reference/reconstruction-of-zzt/DOC/*.HLP "$out/share/zzt-rust/"
   ''
   + lib.optionalString stdenv.hostPlatform.isLinux ''
     substituteInPlace packaging/linux/io.github.duhubz.zzt-rust.desktop \
