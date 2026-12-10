@@ -137,6 +137,14 @@ Place `.ZZT` world files (such as *Town of ZZT* or community worlds from the
 path directly on the command line. (The browser player bundles `DEMO.ZZT` and
 supports dragging and dropping any `.ZZT`, `.SAV`, or `.JSON` file.)
 
+### Finding worlds
+
+Thousands of community-made ZZT worlds are preserved at the
+[Museum of ZZT](https://museumofzzt.com/zzt-worlds/) — including *Town of ZZT*,
+*City of ZZT*, *Caves of ZZT*, *Dungeons of ZZT*, and decades of community
+releases. Download any `.ZZT` file and open it with `zzt-rust <world.zzt>`, or
+drag-and-drop it onto the [browser player](https://duhubz.github.io/zzt-rust/).
+
 The native release archives include the shareware `TOWN.ZZT` world and its
 `TOWN.HI` score table, plus the MIT-licensed Reconstruction `DEMO.ZZT`, `ZZT.DAT`,
 and help resources. `zzt-rust` starts with `TOWN`; run `zzt-rust DEMO.ZZT` to
