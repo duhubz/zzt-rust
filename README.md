@@ -96,7 +96,7 @@ Because Tim Sweeney's original source code was lost, the behavioral reference is
 ### Prebuilt binaries
 
 Download release archives for Linux (`.tar.gz` and Debian/Ubuntu `.deb`),
-Windows, and macOS from
+Windows, and macOS (Apple Silicon and Intel) from
 [GitHub Releases](https://github.com/duhubz/zzt-rust/releases). Linux distro
 packaging files (freedesktop `.desktop`/AppStream metadata, AUR `PKGBUILD`,
 Flathub manifest, and Nixpkgs recipe) live in [`packaging/`](packaging/README.md).
