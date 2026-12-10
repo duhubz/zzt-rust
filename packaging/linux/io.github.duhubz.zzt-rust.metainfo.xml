@@ -63,6 +63,12 @@
     <content_attribute id="violence-fantasy">mild</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.0.3" date="2026-12-10">
+      <description>
+        <p>Packaged installs now start the bundled DEMO.ZZT and find ZZT.DAT and help files in the install directory, so a bare launch is playable and H works for any world opened from anywhere.</p>
+        <p>Adds an Intel macOS release archive and fixes release packaging for macOS cross-builds and Debian .deb dry runs.</p>
+      </description>
+    </release>
     <release version="1.0.2" date="2026-12-09">
       <description>
         <p>Fixed ALSA error handler compatibility with Rust 1.88–1.98 (including Freedesktop SDK 25.08) and Debian .deb release uploads.</p>

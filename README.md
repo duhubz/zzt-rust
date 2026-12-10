@@ -117,6 +117,15 @@ cargo build --release --locked
 The compiled binary is at `target/release/zzt-rust` (or
 `target\release\zzt-rust.exe` on Windows).
 
+### Nix
+
+A flake is included, so Nix users can run or install it directly:
+
+```sh
+nix run github:duhubz/zzt-rust
+nix profile install github:duhubz/zzt-rust
+```
+
 ### Building the HTML5 / WebAssembly browser player
 
 ```sh

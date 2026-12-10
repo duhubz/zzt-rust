@@ -1,6 +1,6 @@
 [package]
 name = "zzt-port-wasm"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 rust-version = "1.88"
 description = "WebAssembly/HTML5 browser frontend bindings for zzt-port (ADR 0071)"

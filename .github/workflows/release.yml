@@ -149,12 +149,27 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Download release archives
         uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
           skip-decompress: true
+
+      - name: Extract release notes
+        run: |
+          awk -v version="${GITHUB_REF_NAME#v}" '
+            index($0, "## [" version "]") == 1 { capture = 1; next }
+            capture && /^## / { exit }
+            capture { print }
+          ' CHANGELOG.md > RELEASE_NOTES.md
+          if [ ! -s RELEASE_NOTES.md ]; then
+            echo "error: no CHANGELOG.md section for ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
 
       - name: Generate SHA-256 checksums
         run: |
@@ -164,5 +179,5 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          body_path: RELEASE_NOTES.md
           files: dist/*
-          generate_release_notes: true
