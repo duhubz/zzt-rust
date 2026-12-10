@@ -1,6 +1,6 @@
 # Maintainer: duhubz <https://github.com/duhubz/zzt-rust>
 pkgname=zzt-rust
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="Cross-platform Rust port of Tim Sweeney's 1991 DOS game ZZT 3.2"
 arch=('x86_64' 'aarch64')

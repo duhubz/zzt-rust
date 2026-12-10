@@ -1190,7 +1190,7 @@ fn silence_backend_diagnostics() -> bool {
             // callback for ALSA diagnostics. `quiet_alsa_error` ignores all
             // arguments and never unwinds across the FFI boundary.
             unsafe {
-                alsa_sys::snd_lib_error_set_handler(Some(quiet_alsa_error));
+                alsa_sys::snd_lib_error_set_handler(quiet_alsa_error_handler());
             }
         });
         true
@@ -1203,6 +1203,28 @@ fn silence_backend_diagnostics() -> bool {
     )))]
     {
         false
+    }
+}
+
+/// Returns `quiet_alsa_error` typed as `snd_lib_error_handler_t`.
+///
+/// Transmuting from a non-variadic `extern "C"` fn pointer keeps compatibility
+/// with Rust toolchains prior to C-variadic stabilization (MSRV 1.88 and
+/// Freedesktop SDK 25.08's rustc 1.98) while remaining ABI-compatible because
+/// `quiet_alsa_error` never inspects the variadic arguments.
+#[cfg(any(
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "dragonfly",
+    target_os = "netbsd"
+))]
+fn quiet_alsa_error_handler() -> alsa_sys::snd_lib_error_handler_t {
+    // SAFETY: `quiet_alsa_error` is a valid non-null `extern "C"` function
+    // pointer that ignores all arguments and never unwinds.
+    unsafe {
+        std::mem::transmute::<*const (), alsa_sys::snd_lib_error_handler_t>(
+            quiet_alsa_error as *const (),
+        )
     }
 }
 
@@ -1223,7 +1245,6 @@ unsafe extern "C" fn quiet_alsa_error(
     _function: *const std::os::raw::c_char,
     _err: std::os::raw::c_int,
     _fmt: *const std::os::raw::c_char,
-    _: ...
 ) {
 }
 
@@ -2178,7 +2199,7 @@ mod tests {
     fn alsa_error_handler_is_installed_and_idempotent() {
         assert!(silence_backend_diagnostics());
         assert!(silence_backend_diagnostics());
-        let handler: alsa_sys::snd_lib_error_handler_t = Some(quiet_alsa_error);
+        let handler = quiet_alsa_error_handler();
         let status = unsafe { alsa_sys::snd_lib_error_set_handler(handler) };
         assert_eq!(status, 0);
         // Restore the quiet handler (or ALSA default if no audio runs) cleanly.
