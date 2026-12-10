@@ -3,6 +3,7 @@
   rustPlatform,
   fetchFromGitHub,
   pkg-config,
+  stdenv,
   alsa-lib,
   udev,
   libxkbcommon,
@@ -33,16 +34,18 @@ rustPlatform.buildRustPackage (finalAttrs: {
     pkg-config
   ];
 
-  buildInputs = [
+  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
     alsa-lib
     udev
   ];
 
   postInstall = ''
-    install -Dm644 assets/ZZT.DAT "$out/share/zzt-rust/ZZT.DAT"
-    install -Dm644 reference/reconstruction-of-zzt/RES/DEMO.ZZT "$out/share/zzt-rust/DEMO.ZZT"
-    install -Dm644 reference/reconstruction-of-zzt/DOC/*.HLP -t "$out/share/zzt-rust/"
-
+    mkdir -p "$out/share/zzt-rust"
+    install -m644 assets/ZZT.DAT "$out/share/zzt-rust/ZZT.DAT"
+    install -m644 reference/reconstruction-of-zzt/RES/DEMO.ZZT "$out/share/zzt-rust/DEMO.ZZT"
+    install -m644 reference/reconstruction-of-zzt/DOC/*.HLP -t "$out/share/zzt-rust/"
+  ''
+  + lib.optionalString stdenv.hostPlatform.isLinux ''
     substituteInPlace packaging/linux/io.github.duhubz.zzt-rust.desktop \
       --replace-fail "/usr/share/zzt-rust" "$out/share/zzt-rust"
     install -Dm644 packaging/linux/io.github.duhubz.zzt-rust.desktop \
@@ -56,7 +59,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
       "$out/share/icons/hicolor/256x256/apps/io.github.duhubz.zzt-rust.png"
   '';
 
-  postFixup = ''
+  postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
     patchelf --add-rpath "${
       lib.makeLibraryPath [
         libxkbcommon
@@ -77,6 +80,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
     license = lib.licenses.mit;
     maintainers = with lib.maintainers; [ duhubz ];
     mainProgram = "zzt-rust";
-    platforms = lib.platforms.linux;
+    platforms = lib.platforms.unix;
   };
 })
