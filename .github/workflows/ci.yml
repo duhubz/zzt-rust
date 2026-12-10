@@ -93,7 +93,10 @@ jobs:
           retention-days: 14
 
   check-macos:
-    runs-on: macos-latest
+    # `macos-latest` is Apple Silicon and its runner pool keeps timing out
+    # ("job was not acquired by Runner of type hosted"). Cover macOS on the
+    # supported Intel image until arm64 capacity is dependable again.
+    runs-on: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -114,15 +117,15 @@ jobs:
 
       - name: Package release artifact
         run: |
-          mkdir -p stage/zzt-rust-macos-aarch64 dist
+          mkdir -p stage/zzt-rust-macos-x86_64 dist
           cp target/release/zzt-rust README.md LICENSE NOTICE assets/ZZT.DAT assets/TOWN.ZZT assets/TOWN.HI \
-            reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-rust-macos-aarch64/
-          cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-rust-macos-aarch64/
-          tar -C stage -czf dist/zzt-rust-macos-aarch64.tar.gz zzt-rust-macos-aarch64
+            reference/reconstruction-of-zzt/RES/DEMO.ZZT stage/zzt-rust-macos-x86_64/
+          cp reference/reconstruction-of-zzt/DOC/*.HLP stage/zzt-rust-macos-x86_64/
+          tar -C stage -czf dist/zzt-rust-macos-x86_64.tar.gz zzt-rust-macos-x86_64
 
       - name: Upload macOS binary
         uses: actions/upload-artifact@v7
         with:
-          path: dist/zzt-rust-macos-aarch64.tar.gz
+          path: dist/zzt-rust-macos-x86_64.tar.gz
           archive: false
           retention-days: 14

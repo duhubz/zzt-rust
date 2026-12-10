@@ -23,15 +23,18 @@ jobs:
             target: windows-x86_64
             archive: zip
             bin: zzt-rust.exe
-          - os: macos-latest
+          # GitHub's `macos-latest` jobs are Apple Silicon and have repeatedly
+          # timed out waiting for an arm64 runner ("job was not acquired by
+          # Runner of type hosted"), so both macOS builds run on the supported
+          # Intel image: x86_64 natively and aarch64 cross-compiled against the
+          # universal macOS SDK. Revisit native arm64 builds before
+          # `macos-15-intel` retires in Aug 2027; see
+          # https://github.com/actions/runner-images/issues/13045.
+          - os: macos-15-intel
             target: macos-aarch64
             archive: tar.gz
             bin: zzt-rust
-          # Build natively on an Intel runner instead of cross-compiling on the
-          # Apple Silicon pool. `macos-15-intel` is GitHub's supported x86_64
-          # image (available until Aug 2027); using it also avoids the frequent
-          # "macOS arm64 runner not acquired" queue timeouts. See
-          # https://github.com/actions/runner-images/issues/13045.
+            rust_target: aarch64-apple-darwin
           - os: macos-15-intel
             target: macos-x86_64
             archive: tar.gz
@@ -62,7 +65,24 @@ jobs:
         run: ./scripts/check.ps1
 
       - name: Build release binary
+        if: matrix.rust_target == ''
         run: cargo build --release --locked
+
+      - name: Build cross-compiled release binary
+        if: matrix.rust_target != ''
+        shell: bash
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+          BIN: ${{ matrix.bin }}
+        run: |
+          rustup target add "${RUST_TARGET}"
+          cargo build --release --locked --target "${RUST_TARGET}"
+          # Keep the packaging steps target-agnostic. The default `target/release`
+          # directory does not exist on a cross-compile job because the plain
+          # `cargo build --release` step is skipped.
+          mkdir -p target/release
+          cp "target/${RUST_TARGET}/release/${BIN}" target/release/
+          file "target/release/${BIN}"
 
       - name: Package release archive (Unix)
         if: matrix.archive == 'tar.gz'
