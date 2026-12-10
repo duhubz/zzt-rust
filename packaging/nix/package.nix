@@ -21,9 +21,16 @@ rustPlatform.buildRustPackage (
   finalAttrs:
   let
     # Kept in a separate derivation so the shebang, quoting, and `$@` survive.
+    #
+    # zzt-rust resolves its startup world from `zzt.cfg` (defaulting to `TOWN`)
+    # in the working directory, so a bare `nix run` with neither present lands
+    # on a blank board. Fall back to the bundled demo world in that case only,
+    # preserving the upstream `zzt.cfg`/`TOWN.ZZT` precedence.
     launcher = writeScript "zzt-rust-launcher" ''
       #!${runtimeShell}
-      if [ "$#" -eq 0 ]; then
+      if [ "$#" -eq 0 ] \
+        && [ ! -e zzt.cfg ] && [ ! -e ZZT.CFG ] \
+        && [ ! -e TOWN.ZZT ] && [ ! -e town.zzt ]; then
         set -- '@out@/share/zzt-rust/DEMO.ZZT'
       fi
       exec '@out@/bin/zzt-rust-unwrapped' "$@"
@@ -90,9 +97,6 @@ rustPlatform.buildRustPackage (
         }" "$out/bin/zzt-rust"
       ''
       + ''
-        # Without arguments zzt-rust looks for zzt.cfg/TOWN.ZZT in the working
-        # directory and ends up on a blank board. Default to the bundled demo
-        # world instead, while still passing through any explicit world or flag.
         mv "$out/bin/zzt-rust" "$out/bin/zzt-rust-unwrapped"
         install -m755 ${launcher} "$out/bin/zzt-rust"
         substituteInPlace "$out/bin/zzt-rust" --replace-fail '@out@' "$out"
