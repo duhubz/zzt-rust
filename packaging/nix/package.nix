@@ -11,6 +11,7 @@
   libxcursor,
   libxi,
   libxrandr,
+  nix-update-script,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -35,12 +36,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
   buildInputs = [
     alsa-lib
     udev
-    libxkbcommon
-    wayland
-    libx11
-    libxcursor
-    libxi
-    libxrandr
   ];
 
   postInstall = ''
@@ -48,10 +43,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     install -Dm644 reference/reconstruction-of-zzt/RES/DEMO.ZZT "$out/share/zzt-rust/DEMO.ZZT"
     install -Dm644 reference/reconstruction-of-zzt/DOC/*.HLP -t "$out/share/zzt-rust/"
 
-    mkdir -p "$out/share/applications"
-    substitute packaging/linux/io.github.duhubz.zzt-rust.desktop \
-      "$out/share/applications/io.github.duhubz.zzt-rust.desktop" \
+    substituteInPlace packaging/linux/io.github.duhubz.zzt-rust.desktop \
       --replace-fail "/usr/share/zzt-rust" "$out/share/zzt-rust"
+    install -Dm644 packaging/linux/io.github.duhubz.zzt-rust.desktop \
+      "$out/share/applications/io.github.duhubz.zzt-rust.desktop"
 
     install -Dm644 packaging/linux/io.github.duhubz.zzt-rust.metainfo.xml \
       "$out/share/metainfo/io.github.duhubz.zzt-rust.metainfo.xml"
@@ -74,10 +69,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
     }" "$out/bin/zzt-rust"
   '';
 
+  passthru.updateScript = nix-update-script { };
+
   meta = {
     description = "Cross-platform Rust port of Tim Sweeney's 1991 DOS game ZZT 3.2";
     homepage = "https://github.com/duhubz/zzt-rust";
     license = lib.licenses.mit;
+    maintainers = with lib.maintainers; [ duhubz ];
     mainProgram = "zzt-rust";
     platforms = lib.platforms.linux;
   };
