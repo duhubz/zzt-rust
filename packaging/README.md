@@ -12,6 +12,12 @@ package satisfies strict free-software policies (DFSG, Fedora, Flathub). Users
 can load `TOWN.ZZT` or any community world from the
 [Museum of ZZT](https://museumofzzt.com/) via `zzt-rust <world.zzt>`.
 
+Because packages omit `TOWN.ZZT`, a bare `zzt-rust` starts the bundled
+`DEMO.ZZT`, and `ZZT.DAT` / `*.HLP` resolve from the install data directory
+(`/usr/share/zzt-rust`, `/app/share/zzt-rust`, or the executable's own folder)
+after the beside-world and working-directory locations. Local `zzt.cfg`,
+`TOWN.ZZT`, and resource files keep precedence (ADR 0074).
+
 ## Layout
 
 - `linux/io.github.duhubz.zzt-rust.desktop` — Freedesktop desktop entry

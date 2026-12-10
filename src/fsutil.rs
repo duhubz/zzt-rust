@@ -9,10 +9,17 @@ use std::path::Path;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 #[cfg(not(target_arch = "wasm32"))]
+use std::sync::OnceLock;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(not(target_arch = "wasm32"))]
 static TEMP_NONCE: AtomicU64 = AtomicU64::new(0);
+
+/// Executable-relative data directories registered once from `main`; empty
+/// until then. Read-only afterwards so parallel tests stay deterministic.
+#[cfg(not(target_arch = "wasm32"))]
+static EXTRA_ASSET_DIRS: OnceLock<Vec<PathBuf>> = OnceLock::new();
 
 /// Resolves the directory used for a world's sidecar files. The loaded world's
 /// parent wins; without a path, the working directory is used.
@@ -42,6 +49,86 @@ pub(crate) fn asset_directories(path: Option<&Path>, working_directory: &Path) -
     } else {
         vec![beside, working_directory.to_path_buf()]
     }
+}
+
+/// Like [`asset_directories`], then appends `extra` (the executable-relative
+/// program data directories) as a last-resort fallback. Entries are deduplicated
+/// by canonical path so a release archive run in its own folder does not search
+/// the same directory twice (`"."` versus a canonical working directory).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn asset_directories_with(
+    path: Option<&Path>,
+    working_directory: &Path,
+    extra: &[PathBuf],
+) -> Vec<PathBuf> {
+    let mut directories = asset_directories(path, working_directory);
+    let mut seen: Vec<PathBuf> = directories.iter().map(|dir| canonical_key(dir)).collect();
+    for directory in extra {
+        let key = canonical_key(directory);
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        directories.push(directory.clone());
+    }
+    directories
+}
+
+/// The executable-relative data directories, computed once from
+/// `current_exe()`. Empty when the executable path is unavailable.
+///
+/// The list is `<exe_dir>` then `<exe_dir>/../share/zzt-rust`, so it covers both
+/// a release archive (assets beside the binary) and distro layouts such as
+/// `/usr/bin/zzt-rust` -> `/usr/share/zzt-rust` or `/app/bin` -> `/app/share`.
+/// `current_exe()` is canonicalized before the parent is taken, so a symlinked
+/// launcher resolves the real install prefix.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn program_data_dirs() -> Vec<PathBuf> {
+    let Ok(exe) = std::env::current_exe() else {
+        return Vec::new();
+    };
+    let exe = exe.canonicalize().unwrap_or(exe);
+    program_data_dirs_from(&exe)
+}
+
+/// Testable [`program_data_dirs`] variant that derives the list from an explicit
+/// executable path.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn program_data_dirs_from(exe_path: &Path) -> Vec<PathBuf> {
+    let Some(exe_dir) = exe_path.parent() else {
+        return Vec::new();
+    };
+    let mut directories = Vec::new();
+    for candidate in [exe_dir.to_path_buf(), exe_dir.join("../share/zzt-rust")] {
+        if !candidate.is_dir() {
+            continue;
+        }
+        let canonical = canonical_key(&candidate);
+        if !directories.contains(&canonical) {
+            directories.push(canonical);
+        }
+    }
+    directories
+}
+
+/// Registers the program data directories once at process startup.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn set_extra_asset_dirs(dirs: Vec<PathBuf>) {
+    let _ = EXTRA_ASSET_DIRS.set(dirs);
+}
+
+/// The registered program data directories, or an empty slice before
+/// registration.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn extra_asset_dirs() -> &'static [PathBuf] {
+    EXTRA_ASSET_DIRS.get().map(Vec::as_slice).unwrap_or(&[])
+}
+
+/// A canonical path for deduplication, falling back to the original when the
+/// path cannot be resolved (for example a missing test directory).
+#[cfg(not(target_arch = "wasm32"))]
+fn canonical_key(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
 /// Matches a file name case-insensitively in `directory`, like DOS `Assign`.
@@ -188,6 +275,81 @@ mod tests {
         assert_eq!(
             asset_directories(None, Path::new("/tmp/run")),
             vec![PathBuf::from("."), PathBuf::from("/tmp/run")]
+        );
+    }
+
+    #[test]
+    fn program_data_dirs_finds_bin_and_share_dir() {
+        let root = temp_path("program-data");
+        let _ = fs::remove_dir_all(&root);
+        let bin = root.join("bin");
+        let share = root.join("share/zzt-rust");
+        fs::create_dir_all(&bin).unwrap();
+        fs::create_dir_all(&share).unwrap();
+
+        assert_eq!(
+            program_data_dirs_from(&bin.join("zzt-rust")),
+            vec![bin.canonicalize().unwrap(), share.canonicalize().unwrap()]
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn program_data_dirs_skips_missing_dirs() {
+        let root = temp_path("program-data-missing");
+        let _ = fs::remove_dir_all(&root);
+        let bin = root.join("bin");
+        fs::create_dir_all(&bin).unwrap();
+
+        assert_eq!(
+            program_data_dirs_from(&bin.join("zzt-rust")),
+            vec![bin.canonicalize().unwrap()]
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn asset_directories_with_appends_extra_after_world_and_cwd() {
+        let extra = vec![PathBuf::from("/opt/zzt-rust/share")];
+        assert_eq!(
+            asset_directories_with(Some(Path::new("worlds/DEMO.ZZT")), Path::new("."), &extra),
+            vec![
+                PathBuf::from("worlds"),
+                PathBuf::from("."),
+                PathBuf::from("/opt/zzt-rust/share")
+            ]
+        );
+    }
+
+    #[test]
+    fn asset_directories_with_dedupes_identical_dirs() {
+        let root = temp_path("asset-dedupe");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let world = root.join("DEMO.ZZT");
+        fs::write(&world, b"").unwrap();
+
+        assert_eq!(
+            asset_directories_with(Some(&world), &root, std::slice::from_ref(&root)),
+            vec![root.clone()]
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn asset_directories_with_dedupes_a_relative_working_directory() {
+        let cwd = std::env::current_dir().unwrap();
+        assert_eq!(
+            asset_directories_with(Some(Path::new("DEMO.ZZT")), Path::new("."), &[cwd]),
+            vec![PathBuf::from(".")]
+        );
+    }
+
+    #[test]
+    fn asset_directories_unchanged_without_extra() {
+        assert_eq!(
+            asset_directories_with(Some(Path::new("worlds/DEMO.ZZT")), Path::new("."), &[]),
+            asset_directories(Some(Path::new("worlds/DEMO.ZZT")), Path::new("."))
         );
     }
 

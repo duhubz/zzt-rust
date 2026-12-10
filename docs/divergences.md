@@ -166,9 +166,11 @@ new divergence row was added.
 
 ## Registry
 
-Registry summary (2026-12-07, DIV-008 reframed): 45 `ACCEPTED`, 17 `PLATFORM`,
-3 `EQUIVALENT`, and 182 `CLOSED` (247 unique `DIV-*` rows; 0 `OPEN`, 0
-`SCHEDULED`, 0 `WON'T FIX`). `DIV-008` moved from `ACCEPTED` to `CLOSED`:
+Registry summary (2026-12-10, executable-relative fallback added): 45
+`ACCEPTED`, 19 `PLATFORM`, 3 `EQUIVALENT`, and 182 `CLOSED` (249 unique `DIV-*`
+rows; 0 `OPEN`, 0 `SCHEDULED`, 0 `WON'T FIX`). `DIV-249`/`DIV-250` add the
+distro packaging fallback from ADR 0074. `DIV-008` moved from `ACCEPTED` to
+`CLOSED`:
 `Board.Stats[-1]` is a deterministic `TBoard` alias, not undefined memory, so
 statless object glyphs, touch, passages, and bombs now match DOS. The
 2026-12-03 Round 10–14 summary recorded 246 rows (45 `ACCEPTED`/181 `CLOSED`)
@@ -305,6 +307,13 @@ rows (`DIV-014`, `DIV-029`, `DIV-034`, `DIV-036`, `DIV-057`, `DIV-095`,
 | DIV-248 | Graphical window frontend, `Alt+Enter` fullscreen, CRT scanlines, preferences file, window/exe icon, and clean exit | DOS ZZT runs full-screen on VGA/CGA hardware with only Color/Monochrome in `GameConfigure` (`SRC/ZZT.PAS:88-127`, `SRC/VIDEO.PAS:316-338`) and prints `END*.MSG`/registered exit text to the DOS console (`SRC/GAME.PAS:1688-1736`, `SRC/ZZT.PAS:186-192`) | By default the port renders the 80×25 CP437 screen in a native 4:3 window (`winit` + `softbuffer`) with a ZZT Player Character window/exe icon, global `Alt+Enter` fullscreen, `Off`/`Light`/`Strong` CRT scanlines, extra rows 13–20 on `Game Configuration`, a local `prefs.ini` file (independent of `zzt.cfg`), and immediate exit on quit without displaying the DOS registration/nag screen; `--tui` retains classic terminal mode | `ACCEPTED` | Approved 2026-12-03 (ADR 0069); exit-screen removal & icon added 2026-12-04 |
 
 
+
+## Executable-relative data fallback (2026-12-10)
+
+| ID | Finding | Reference | Port behavior | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| DIV-249 | Executable-relative `DEMO.ZZT` startup fallback | `WorldLoad` resolves the configured world in the DOS current directory (`SRC/GAME.PAS:711`; `StartupWorldFileName = 'TOWN'`, `SRC/ZZT.PAS:150`), and a failed load calls `WorldCreate` (`SRC/GAME.PAS:1493`, ADR 0065) | A no-argument launch whose configured world is the default `TOWN` and missing starts the bundled `DEMO.ZZT` from the executable's data directories and prints a `stderr` note. A custom `zzt.cfg` world that is missing still uses the blank `WorldCreate` board (with a note), and explicit paths/`--edit`/`--play` are unchanged | `PLATFORM` | Signed off 2026-12-10 (ADR 0074). Distro packages cannot ship the shareware `TOWN.ZZT` (ADR 0073). Pinned by `startup::tests::missing_town_uses_the_demo_fallback`, `missing_town_without_fallback_uses_the_blank_world`, `missing_configured_world_does_not_use_the_demo_fallback`, `fallback_finds_demo_in_the_share_dir`, and `main::tests::missing_default_world_falls_back_to_the_blank_world` |
+| DIV-250 | Program data directory on the resource lookup path | `TextWindowOpenFile` reads `ZZT.DAT` and plain `!-file` resources from the DOS current directory (`SRC/TXTWIND.PAS:544-570`) | Resource lookup stays beside the world, then the working directory (DIV-018/DIV-048), then the executable's own directory and `../share/zzt-rust`, deduplicated. Lookups remain read-only. `.SAV` enumeration and `.HI`/world-reload lookup stay user-content-only (DIV-049, ADR 0060) | `PLATFORM` | Signed off 2026-12-10 (ADR 0074). Packaged installs need `ZZT.DAT`/`*.HLP` from the read-only install directory. Pinned by `zztdat::tests::help_resolves_from_program_data_dir_when_the_world_is_elsewhere`, `local_zzt_dat_beside_the_world_beats_the_program_data_dir`, `plain_help_falls_back_to_the_program_data_dir`, and `fsutil::tests::asset_directories_with_appends_extra_after_world_and_cwd` |
 
 ## Track B compatibility policy audit (P6.1, 2026-11-18)
 

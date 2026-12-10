@@ -163,6 +163,81 @@ pub fn resolve_named_world(dir: &Path, stem: &str) -> Result<PathBuf, StartupErr
         })
 }
 
+/// The MIT-licensed demo world that packaged installs ship instead of the
+/// shareware `TOWN.ZZT` (ADR 0074).
+pub const FALLBACK_WORLD: &str = "DEMO";
+
+/// Registers the executable-relative program data directories once at startup.
+/// Called from `main` before any world or resource lookup.
+pub fn init_program_data_dirs() {
+    crate::fsutil::set_extra_asset_dirs(crate::fsutil::program_data_dirs());
+}
+
+/// Outcome of resolving the default (no-argument) startup world.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StartupWorld {
+    /// The configured world exists.
+    Found(PathBuf),
+    /// The default `TOWN` world is missing and the bundled demo was found.
+    DemoFallback { path: PathBuf, missing: String },
+    /// A custom `zzt.cfg` world is missing; the reference blank board applies.
+    Missing { name: String },
+    /// No world is available; the reference blank board applies.
+    Blank,
+}
+
+/// Resolves the default launch world, falling back to [`FALLBACK_WORLD`] from
+/// the executable-relative program data directories only when the configured
+/// world is the default `TOWN`.
+///
+/// Reference: a missing startup world calls `WorldCreate` (`SRC/GAME.PAS:1493`,
+/// ADR 0065). Distro packages cannot ship the shareware `TOWN.ZZT` (ADR 0073),
+/// so this port-only fallback keeps a bare launch playable (DIV-249, ADR 0074).
+/// A custom `zzt.cfg` world stays strict so a typo is never masked by the demo.
+pub fn resolve_startup_world(
+    dir: &Path,
+    config: &StartupConfig,
+) -> Result<StartupWorld, StartupError> {
+    resolve_startup_world_in(dir, config, crate::fsutil::extra_asset_dirs())
+}
+
+/// Testable [`resolve_startup_world`] variant with injectable fallback
+/// directories.
+pub fn resolve_startup_world_in(
+    dir: &Path,
+    config: &StartupConfig,
+    fallback_dirs: &[PathBuf],
+) -> Result<StartupWorld, StartupError> {
+    match resolve_world(dir, config) {
+        Ok(path) => Ok(StartupWorld::Found(path)),
+        Err(StartupError::WorldNotFound { name, .. }) => {
+            if !config.world.eq_ignore_ascii_case(DEFAULT_WORLD) {
+                return Ok(StartupWorld::Missing { name });
+            }
+            match resolve_fallback_world_in(fallback_dirs) {
+                Some(path) => Ok(StartupWorld::DemoFallback {
+                    path,
+                    missing: name,
+                }),
+                None => Ok(StartupWorld::Blank),
+            }
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// The first bundled `DEMO.ZZT` in `dirs`, resolved with the same
+/// case-insensitive `<stem>.ZZT` matching as the configured world.
+pub fn resolve_fallback_world_in(dirs: &[PathBuf]) -> Option<PathBuf> {
+    dirs.iter()
+        .find_map(|dir| resolve_named_world(dir, FALLBACK_WORLD).ok())
+}
+
+/// [`resolve_fallback_world_in`] over the registered program data directories.
+pub fn resolve_fallback_world() -> Option<PathBuf> {
+    resolve_fallback_world_in(crate::fsutil::extra_asset_dirs())
+}
+
 /// Finds `zzt.cfg` case-insensitively, since DOS filenames were
 /// case-insensitive (`SRC/ZZT.PAS:67`).
 fn find_config(dir: &Path) -> Option<PathBuf> {
@@ -406,5 +481,123 @@ mod tests {
         let message = error.to_string();
         assert!(!message.contains('\u{1b}'));
         assert!(message.contains("BAD?[2J"));
+    }
+
+    // ADR 0074 / DIV-249: the bundled demo is found in the executable data
+    // directories with the same case-insensitive `<stem>.ZZT` rule.
+    #[test]
+    fn fallback_finds_demo_beside_the_executable() {
+        let dir = temp_dir("fallback-beside");
+        fs::write(dir.join("DEMO.ZZT"), b"").expect("write demo");
+        assert_eq!(
+            resolve_fallback_world_in(std::slice::from_ref(&dir)),
+            Some(dir.join("DEMO.ZZT"))
+        );
+    }
+
+    #[test]
+    fn fallback_is_case_insensitive() {
+        let dir = temp_dir("fallback-case");
+        fs::write(dir.join("demo.zzt"), b"").expect("write demo");
+        assert_eq!(
+            resolve_fallback_world_in(std::slice::from_ref(&dir)),
+            Some(dir.join("demo.zzt"))
+        );
+    }
+
+    #[test]
+    fn fallback_finds_demo_in_the_share_dir() {
+        let bin = temp_dir("fallback-bin");
+        let share = temp_dir("fallback-share");
+        fs::write(share.join("DEMO.ZZT"), b"").expect("write demo");
+        assert_eq!(
+            resolve_fallback_world_in(&[bin, share.clone()]),
+            Some(share.join("DEMO.ZZT"))
+        );
+    }
+
+    #[test]
+    fn fallback_returns_none_when_no_demo() {
+        let dir = temp_dir("fallback-none");
+        assert_eq!(resolve_fallback_world_in(&[dir]), None);
+    }
+
+    #[test]
+    fn configured_world_takes_precedence_over_fallback() {
+        let dir = temp_dir("precedence-config");
+        fs::write(dir.join("CAVES.ZZT"), b"").expect("write caves");
+        let fallback = temp_dir("precedence-config-demo");
+        fs::write(fallback.join("DEMO.ZZT"), b"").expect("write demo");
+        let config = StartupConfig {
+            world: "CAVES".to_string(),
+            ..StartupConfig::default()
+        };
+
+        assert_eq!(
+            resolve_startup_world_in(&dir, &config, &[fallback]).expect("resolve"),
+            StartupWorld::Found(dir.join("CAVES.ZZT"))
+        );
+    }
+
+    #[test]
+    fn town_in_cwd_takes_precedence_over_fallback() {
+        let dir = temp_dir("precedence-town");
+        fs::write(dir.join("TOWN.ZZT"), b"").expect("write town");
+        let fallback = temp_dir("precedence-town-demo");
+        fs::write(fallback.join("DEMO.ZZT"), b"").expect("write demo");
+
+        assert_eq!(
+            resolve_startup_world_in(&dir, &StartupConfig::default(), &[fallback])
+                .expect("resolve"),
+            StartupWorld::Found(dir.join("TOWN.ZZT"))
+        );
+    }
+
+    #[test]
+    fn missing_town_uses_the_demo_fallback() {
+        let dir = temp_dir("fallback-missing-town");
+        let fallback = temp_dir("fallback-missing-town-demo");
+        fs::write(fallback.join("DEMO.ZZT"), b"").expect("write demo");
+
+        assert_eq!(
+            resolve_startup_world_in(
+                &dir,
+                &StartupConfig::default(),
+                std::slice::from_ref(&fallback)
+            )
+            .expect("resolve"),
+            StartupWorld::DemoFallback {
+                path: fallback.join("DEMO.ZZT"),
+                missing: "TOWN".to_string(),
+            }
+        );
+    }
+
+    #[test]
+    fn missing_town_without_fallback_uses_the_blank_world() {
+        let dir = temp_dir("fallback-missing-town-blank");
+        assert_eq!(
+            resolve_startup_world_in(&dir, &StartupConfig::default(), &[]).expect("resolve"),
+            StartupWorld::Blank
+        );
+    }
+
+    // A custom `zzt.cfg` world stays strict so a typo is not masked by the demo.
+    #[test]
+    fn missing_configured_world_does_not_use_the_demo_fallback() {
+        let dir = temp_dir("fallback-custom-missing");
+        let fallback = temp_dir("fallback-custom-missing-demo");
+        fs::write(fallback.join("DEMO.ZZT"), b"").expect("write demo");
+        let config = StartupConfig {
+            world: "CAVES".to_string(),
+            ..StartupConfig::default()
+        };
+
+        assert_eq!(
+            resolve_startup_world_in(&dir, &config, &[fallback]).expect("resolve"),
+            StartupWorld::Missing {
+                name: "CAVES".to_string()
+            }
+        );
     }
 }

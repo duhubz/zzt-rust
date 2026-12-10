@@ -147,8 +147,11 @@ drag-and-drop it onto the [browser player](https://duhubz.github.io/zzt-rust/).
 
 The native release archives include the shareware `TOWN.ZZT` world and its
 `TOWN.HI` score table, plus the MIT-licensed Reconstruction `DEMO.ZZT`, `ZZT.DAT`,
-and help resources. `zzt-rust` starts with `TOWN`; run `zzt-rust DEMO.ZZT` to
-play the demo world.
+and help resources. Release archives start with `TOWN`; distro packages cannot
+ship the shareware `TOWN.ZZT`, so they start with the bundled `DEMO.ZZT` instead.
+Both layouts find `ZZT.DAT` and help files in the executable's data directory, so
+`H` works for any world you open. Run `zzt-rust DEMO.ZZT` to play the demo
+directly.
 
 ```sh
 # Open the default world from zzt.cfg (or TOWN.ZZT) in a graphical EGA window

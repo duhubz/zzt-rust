@@ -27,4 +27,4 @@ Technical and contributor documentation for **zzt-port**.
 
 ## Architecture decisions
 
-[`adr/`](adr/) contains the durable decisions governing architecture, APIs, file compatibility, timing, rendering, audio, frontends, and bundled release assets (ADRs 0001–0073).
+[`adr/`](adr/) contains the durable decisions governing architecture, APIs, file compatibility, timing, rendering, audio, frontends, and bundled release assets (ADRs 0001–0074).

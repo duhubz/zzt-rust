@@ -153,6 +153,11 @@ is malformed or relies on undefined behavior.
   scope; the port is keyboard-only with color/monochrome video (DIV-067).
 - **Exit messages.** The port selects `END*.MSG` from subsecond nanos, prints
   plain text, and waits for a key only on an interactive stdin (DIV-062).
+- **Executable-relative data fallback.** A packaged install with no `zzt.cfg` or
+  `TOWN.ZZT` starts the bundled `DEMO.ZZT`, and `ZZT.DAT`/`*.HLP` resolve from
+  the executable's directory or its `../share/zzt-rust` sibling (`/usr/bin` ->
+  `/usr/share`, `/app/bin` -> `/app/share`). Local files keep their existing
+  precedence; `.SAV`/`.HI` stay user-content-only (DIV-249, DIV-250, ADR 0074).
 
 ## Input, timing, and numerical choices
 

@@ -11,7 +11,7 @@ use zzt_port::engine::{Engine, Rng};
 use zzt_port::gui::{self, WindowHandle};
 use zzt_port::prefs::{self, AspectMode, DisplayPrefs, Scanlines};
 use zzt_port::session::SessionState;
-use zzt_port::startup::{self, StartupConfig, StartupError};
+use zzt_port::startup::{self, StartupConfig, StartupError, StartupWorld};
 use zzt_port::timing::TickTimeCounter;
 use zzt_port::tui::render::RenderOptions;
 use zzt_port::tui::{self, SessionOptions, TuiOutcome, VideoMode};
@@ -352,6 +352,9 @@ fn parse_display_cli(args: &[String]) -> Result<DisplayCli, ()> {
 }
 
 fn main() -> ExitCode {
+    // Register the executable-relative data directories once, before any world
+    // or resource lookup (ADR 0074).
+    startup::init_program_data_dirs();
     // The reference always runs `GameConfigure` before `ParseArguments`
     // (`SRC/ZZT.PAS:154-155`), so `zzt.cfg` applies to every launch.
     let cwd = match env::current_dir() {
@@ -624,7 +627,7 @@ fn run_from_json(cwd: &Path, input_arg: &str, output_arg: &str) -> Result<(), Bo
 }
 
 const USAGE: &[&str] = &[
-    "usage: zzt-rust                 (TOWN, or the world in zzt.cfg)",
+    "usage: zzt-rust                 (TOWN, DEMO fallback, or zzt.cfg)",
     "       zzt-rust <world.zzt>  (or <world>; .ZZT is resolved)",
     "       zzt-rust <saved-game.sav>",
     "       zzt-rust --play <world.zzt>",
@@ -658,12 +661,43 @@ fn usage_error() {
 /// Resolves the configured startup world. A missing world returns `None`, which
 /// the caller turns into the blank `WorldCreate` fallback (`SRC/GAME.PAS:1493`,
 /// ADR 0065); other filesystem errors still propagate.
+///
+/// A packaged install without `TOWN.ZZT` starts the bundled `DEMO.ZZT` instead
+/// (DIV-249, ADR 0074). A custom `zzt.cfg` world that is missing still gets the
+/// blank board, with a `stderr` note so a typo is not silent.
 fn startup_world(cwd: &Path, config: &StartupConfig) -> Result<Option<PathBuf>, Box<dyn Error>> {
-    match startup::resolve_world(cwd, config) {
-        Ok(path) => Ok(Some(path)),
-        Err(StartupError::WorldNotFound { .. }) => Ok(None),
+    match startup::resolve_startup_world(cwd, config) {
+        Ok(StartupWorld::Found(path)) => Ok(Some(path)),
+        Ok(StartupWorld::DemoFallback { path, missing }) => {
+            eprintln!(
+                "note: {}.ZZT not found; using {}",
+                tui::render::sanitize_text(&missing),
+                display_note_path(&path)
+            );
+            Ok(Some(path))
+        }
+        Ok(StartupWorld::Missing { name }) => {
+            eprintln!(
+                "note: {}.ZZT not found; starting a blank world",
+                tui::render::sanitize_text(&name)
+            );
+            Ok(None)
+        }
+        Ok(StartupWorld::Blank) => Ok(None),
         Err(error) => Err(error.into()),
     }
+}
+
+/// Renders a program data path for a `stderr` note. `canonicalize()` adds a
+/// Windows verbatim prefix (`\\?\` or `\\?\UNC\`); dropping it keeps the note
+/// readable without changing the path used for file access.
+fn display_note_path(path: &Path) -> String {
+    let text = path.display().to_string();
+    let text = match text.strip_prefix(r"\\?\UNC\") {
+        Some(rest) => format!(r"\\{rest}"),
+        None => text.strip_prefix(r"\\?\").unwrap_or(&text).to_string(),
+    };
+    tui::render::sanitize_text(&text)
 }
 
 /// Starts the title menu on the configured world, defaulting to `TOWN`
@@ -978,9 +1012,9 @@ fn run_editor(
 #[cfg(test)]
 mod tests {
     use super::{
-        Command, DisplayCli, editor_from_optional_path, is_saved_game, open_start_in_menu,
-        parse_args, parse_board, parse_display_cli, parse_seed, resolve_explicit_world,
-        run_dump_json_to, run_from_json, startup_world,
+        Command, DisplayCli, display_note_path, editor_from_optional_path, is_saved_game,
+        open_start_in_menu, parse_args, parse_board, parse_display_cli, parse_seed,
+        resolve_explicit_world, run_dump_json_to, run_from_json, startup_world,
     };
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -1255,6 +1289,24 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // The `stderr` note drops the Windows verbatim prefix that
+    // `canonicalize()` adds, without changing the path used for file access.
+    #[test]
+    fn program_data_note_paths_drop_the_windows_verbatim_prefix() {
+        assert_eq!(
+            display_note_path(Path::new(r"\\?\C:\zzt\DEMO.ZZT")),
+            r"C:\zzt\DEMO.ZZT"
+        );
+        assert_eq!(
+            display_note_path(Path::new(r"\\?\UNC\server\share\DEMO.ZZT")),
+            r"\\server\share\DEMO.ZZT"
+        );
+        assert_eq!(
+            display_note_path(Path::new("/usr/share/zzt-rust/DEMO.ZZT")),
+            "/usr/share/zzt-rust/DEMO.ZZT"
+        );
     }
 
     // ADR 0065: a missing `--edit` world follows the same `WorldCreate`

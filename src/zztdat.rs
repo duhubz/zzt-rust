@@ -10,7 +10,7 @@
 //! The port only reads this container. It never writes `ZZT.DAT`.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::textfile::split_lines;
 use crate::tui::cp437::cp437_char;
@@ -168,7 +168,13 @@ pub(crate) fn load_resource(
     file_name: &str,
     allow_dat: bool,
 ) -> Option<Vec<Vec<u8>>> {
-    load_resource_in(world_path, Path::new("."), file_name, allow_dat)
+    load_resource_in_with_extra(
+        world_path,
+        Path::new("."),
+        crate::fsutil::extra_asset_dirs(),
+        file_name,
+        allow_dat,
+    )
 }
 
 /// Like [`load_resource`], but drops the `@` terminator from `ZZT.DAT` entries
@@ -177,30 +183,58 @@ pub(crate) fn load_end_message_resource(
     world_path: Option<&Path>,
     file_name: &str,
 ) -> Option<Vec<Vec<u8>>> {
-    load_resource_in_with_terminator(world_path, Path::new("."), file_name, true, false)
+    load_resource_in_with_terminator(
+        world_path,
+        Path::new("."),
+        crate::fsutil::extra_asset_dirs(),
+        file_name,
+        true,
+        false,
+    )
 }
 
 /// Testable `load_resource` variant with an injectable working directory (the
 /// DOS current-directory stand-in). Production always passes `.`; tests pass a
 /// temporary directory so the fallback can be pinned without changing the
 /// process working directory.
+#[cfg(test)]
 pub(crate) fn load_resource_in(
     world_path: Option<&Path>,
     working_directory: &Path,
     file_name: &str,
     allow_dat: bool,
 ) -> Option<Vec<Vec<u8>>> {
-    load_resource_in_with_terminator(world_path, working_directory, file_name, allow_dat, true)
+    load_resource_in_with_extra(world_path, working_directory, &[], file_name, allow_dat)
+}
+
+/// [`load_resource_in`] with injectable program data directories appended after
+/// the beside-world and working-directory locations (DIV-250, ADR 0074).
+pub(crate) fn load_resource_in_with_extra(
+    world_path: Option<&Path>,
+    working_directory: &Path,
+    extra: &[PathBuf],
+    file_name: &str,
+    allow_dat: bool,
+) -> Option<Vec<Vec<u8>>> {
+    load_resource_in_with_terminator(
+        world_path,
+        working_directory,
+        extra,
+        file_name,
+        allow_dat,
+        true,
+    )
 }
 
 fn load_resource_in_with_terminator(
     world_path: Option<&Path>,
     working_directory: &Path,
+    extra: &[PathBuf],
     file_name: &str,
     allow_dat: bool,
     keep_terminator_as_blank: bool,
 ) -> Option<Vec<Vec<u8>>> {
-    let directories = crate::fsutil::asset_directories(world_path, working_directory);
+    let directories = crate::fsutil::asset_directories_with(world_path, working_directory, extra);
 
     if allow_dat {
         for directory in &directories {
@@ -245,10 +279,11 @@ fn load_resource_in_with_terminator(
 pub(crate) fn resource_exists(
     world_path: Option<&Path>,
     working_directory: &Path,
+    extra: &[PathBuf],
     file_name: &str,
     allow_dat: bool,
 ) -> bool {
-    let directories = crate::fsutil::asset_directories(world_path, working_directory);
+    let directories = crate::fsutil::asset_directories_with(world_path, working_directory, extra);
 
     if allow_dat {
         for directory in &directories {
@@ -293,6 +328,20 @@ pub(crate) fn load_linked_help_file_with_dat(
     name: &str,
     allow_dat: bool,
 ) -> Option<(Vec<String>, String)> {
+    load_linked_help_file_with_dat_in(
+        world_path,
+        crate::fsutil::extra_asset_dirs(),
+        name,
+        allow_dat,
+    )
+}
+
+fn load_linked_help_file_with_dat_in(
+    world_path: Option<&Path>,
+    extra: &[PathBuf],
+    name: &str,
+    allow_dat: bool,
+) -> Option<(Vec<String>, String)> {
     if !crate::textfile::is_plain_file_name(name) {
         return None;
     }
@@ -301,7 +350,8 @@ pub(crate) fn load_linked_help_file_with_dat(
         file_name.push_str(".HLP");
     }
     let load_decoded = |target: &str| {
-        let raw = load_resource(world_path, target, allow_dat)?;
+        let raw =
+            load_resource_in_with_extra(world_path, Path::new("."), extra, target, allow_dat)?;
         let lines: Vec<String> = decode_lines(raw)
             .into_iter()
             .map(|line| crate::textfile::truncate_line(&line))
@@ -312,7 +362,7 @@ pub(crate) fn load_linked_help_file_with_dat(
         return Some(result);
     }
     // Keep exact-name lookup authoritative when the file exists but is empty.
-    if resource_exists(world_path, Path::new("."), &file_name, allow_dat) {
+    if resource_exists(world_path, Path::new("."), extra, &file_name, allow_dat) {
         return None;
     }
     let truncated = crate::textfile::dos_8_3_name(&file_name)?;
@@ -818,6 +868,112 @@ mod tests {
             load_resource_in(Some(&world), &cwd_dir, "ABOUT.HLP", false),
             None,
             "empty beside-world file must not fall through to cwd (R14-L8b)"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    // DIV-250 / ADR 0074: a packaged world may live outside the install
+    // directory, so help resources resolve from the program data directory after
+    // the beside-world and working-directory locations.
+    #[test]
+    fn help_resolves_from_program_data_dir_when_the_world_is_elsewhere() {
+        let root = std::env::temp_dir().join(format!(
+            "zzt-port-zztdat-{}-program-data",
+            std::process::id()
+        ));
+        let world_dir = root.join("worlds");
+        let data_dir = root.join("share/zzt-rust");
+        let working = root.join("run");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&world_dir).unwrap();
+        fs::create_dir_all(&data_dir).unwrap();
+        fs::create_dir_all(&working).unwrap();
+        let world = world_dir.join("CITY.ZZT");
+        fs::write(
+            data_dir.join("ZZT.DAT"),
+            build_dat(&[("ABOUT.HLP", &[b"from program data"])]),
+        )
+        .unwrap();
+
+        assert_eq!(
+            load_resource_in_with_extra(
+                Some(&world),
+                &working,
+                std::slice::from_ref(&data_dir),
+                "ABOUT.HLP",
+                true
+            ),
+            Some(vec![b"from program data".to_vec(), Vec::new()])
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn local_zzt_dat_beside_the_world_beats_the_program_data_dir() {
+        let root = std::env::temp_dir().join(format!(
+            "zzt-port-zztdat-{}-program-data-precedence",
+            std::process::id()
+        ));
+        let world_dir = root.join("worlds");
+        let data_dir = root.join("share/zzt-rust");
+        let working = root.join("run");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&world_dir).unwrap();
+        fs::create_dir_all(&data_dir).unwrap();
+        fs::create_dir_all(&working).unwrap();
+        let world = world_dir.join("CITY.ZZT");
+        fs::write(
+            world_dir.join("ZZT.DAT"),
+            build_dat(&[("ABOUT.HLP", &[b"beside the world"])]),
+        )
+        .unwrap();
+        fs::write(
+            data_dir.join("ZZT.DAT"),
+            build_dat(&[("ABOUT.HLP", &[b"from program data"])]),
+        )
+        .unwrap();
+
+        assert_eq!(
+            load_resource_in_with_extra(
+                Some(&world),
+                &working,
+                std::slice::from_ref(&data_dir),
+                "ABOUT.HLP",
+                true
+            ),
+            Some(vec![b"beside the world".to_vec(), Vec::new()])
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn plain_help_falls_back_to_the_program_data_dir() {
+        let root = std::env::temp_dir().join(format!(
+            "zzt-port-zztdat-{}-program-data-plain",
+            std::process::id()
+        ));
+        let world_dir = root.join("worlds");
+        let data_dir = root.join("share/zzt-rust");
+        let working = root.join("run");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&world_dir).unwrap();
+        fs::create_dir_all(&data_dir).unwrap();
+        fs::create_dir_all(&working).unwrap();
+        let world = world_dir.join("CITY.ZZT");
+        fs::write(data_dir.join("ABOUT.HLP"), b"plain from program data\r\n").unwrap();
+
+        assert_eq!(
+            load_resource_in_with_extra(
+                Some(&world),
+                &working,
+                std::slice::from_ref(&data_dir),
+                "ABOUT.HLP",
+                true
+            ),
+            Some(vec![b"plain from program data".to_vec()])
         );
 
         let _ = fs::remove_dir_all(&root);

@@ -24,10 +24,10 @@ under `reference/`.
 - `sound` (`src/sound.rs`) — reference-faithful `#PLAY` parsing, priority-aware `SoundQueue` requests, and the independent PIT `Sequencer` (`SoundTimerHandler`) used by the callback and the bell fallback.
 - `timing` (`src/timing.rs`) — the 18.2065 Hz PIT tick constant, the reference `TickTimeDuration` → PIT-tick game-cycle mapping, `TickTimeCounter`, the foreground `SoundHasTimeElapsed` timer shared by the play/monitor cycle, paused blink, and editor cursor (the process main loop owns the instance across the editor handoff, ADR 0054 amended), and `BoardClock`, the injectable DOS wall clock behind the board-time limit (ADR 0056).
 - `audio` (`src/audio.rs`) — `cpal` square-wave pitch synthesis with a 4.5 kHz sample-rate-normalized one-pole RC speaker low-pass filter (ADR 0070), the callback-owned PIT sound sequencer with a 64-bit command ring and overflow mailbox (`A10-1..3`), verbatim `ZZT.EXE` 3.2 `Real48` frequency table and TP 5.5 drum RNG (`A10-5..6`), process-wide ALSA error silencing (`A10-4`), direct 110 Hz movement blip, pause/clear control, and terminal-bell fallback.
-- `startup` (`src/startup.rs`) — `zzt.cfg` parsing and the default/configured startup world resolution.
+- `startup` (`src/startup.rs`) — `zzt.cfg` parsing, the default/configured startup world resolution, and the executable-relative `DEMO.ZZT` fallback for packaged installs (ADR 0074).
 - `session` (`src/session.rs`) — the process-global `SessionState` carried across every TUI/editor handoff: `RandSeed`/`Rng`, tick speed, sound/debug flags, `audio_probe_failed` (`A10-8`), save names, message flags, player direction/glyph, editor stat settings, and the shared foreground `TickTimeCounter` (ADR 0064). It opens the editor on the live `World` and resumes the engine from the edited world without a disk read.
 - `debug` (`src/debug.rs`) — shared parsing for the editor and in-game `?` debug prompts.
-- `fsutil` (`src/fsutil.rs`) — shared atomic, symlink-safe file writes for editor and `.SAV` saves, plus case-insensitive asset lookup.
+- `fsutil` (`src/fsutil.rs`) — shared atomic, symlink-safe file writes for editor and `.SAV` saves, case-insensitive asset lookup, and the executable-relative program data directories (ADR 0074).
 - `textfile` (`src/textfile.rs`) — shared DOS text-file line handling (CRLF/LF/CR reads, CRLF writes) for editor `.HLP` files and in-game help windows.
 - `zztdat` (`src/zztdat.rs`) — read-only `ZZT.DAT` resource parser and shared DAT-then-plain-file loader for in-game `.HLP`/`ABOUT.HLP`/`END*.MSG` resources.
 - `exit_message` (`src/exit_message.rs`) — reference `END1.MSG`..`END4.MSG` selection, registered-version banner, and control-character-safe resource lines.
@@ -99,7 +99,10 @@ The editor queues its `PauseOnError` pattern through the same `SoundQueue` and
 blocks for the reference two-second delay (ADR 0027, amended).
 On launch the startup module reads `zzt.cfg` from the working directory; with no
 arguments it resolves the configured world (default `TOWN`) case-insensitively
-and opens the menu on it. The configured editor flag hides the menu's editor
+and opens the menu on it. If the default `TOWN` is missing, a packaged install
+starts the bundled `DEMO.ZZT` from the executable's data directory instead
+(ADR 0074); a custom configured world that is missing still uses the blank
+`WorldCreate` board. The configured editor flag hides the menu's editor
 command.
 The editor loads the same world model, mutates boards and stats directly, and
 saves through the shared serializer. Saving serializes the world model back to
@@ -257,3 +260,4 @@ Record durable choices in `docs/adr/` and link them here.
 - `0071` — HTML5/WebAssembly browser player frontend: `wasm32` target gating of desktop crates, pull-based `audio::PcSpeakerSynth`, non-blocking `src/web.rs` (`BrowserPlayer`) testable natively, standalone `wasm/` `wasm-bindgen` crate, static `web/` player (`<canvas>` + `AudioWorklet` + drag-and-drop `.ZZT`/`.SAV`/`.JSON`), and `scripts/build-wasm.sh`.
 - `0072` — Cross-platform joystick/gamepad input through `gilrs`, with a Windows `--tui` XInput fallback and HTML5 Gamepad API support in the browser player.
 - `0073` — Bundle the shareware `TOWN.ZZT`/`TOWN.HI` assets alongside the MIT Reconstruction Demo and help resources in native release archives.
+- `0074` — Executable-relative data fallback: distro installs start the bundled `DEMO.ZZT` when the default `TOWN` is missing, and `ZZT.DAT`/`*.HLP` resolve from `<exe_dir>` and `<exe_dir>/../share/zzt-rust` after the beside-world and working-directory locations (`DIV-249`/`DIV-250`).
