@@ -38,7 +38,7 @@ rustPlatform.buildRustPackage (
   in
   {
     pname = "zzt-rust";
-    version = "1.0.1";
+    version = "1.0.2";
 
     __structuredAttrs = true;
 
@@ -46,10 +46,10 @@ rustPlatform.buildRustPackage (
       owner = "duhubz";
       repo = "zzt-rust";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-YndXVew9E6trNUnzID09BNAFsYxp3Rx2W4iMH42w0bg=";
+      hash = "sha256-irxQfp6XRHveNxKtwbYoAIYu26bqGYLkYU1HmvKRuIo=";
     };
 
-    cargoHash = "sha256-uJCGeOt8lriM2FE2+g3bXZGfJdbaZBUV8qqeosGGig0=";
+    cargoHash = "sha256-rZc3rKGr4bDbiJUBbwQ+725GihEBtTYQi+7tdzZxDtc=";
 
     nativeBuildInputs = [
       pkg-config
