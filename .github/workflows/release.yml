@@ -72,7 +72,10 @@ jobs:
         run: |
           rustup target add "${RUST_TARGET}"
           cargo build --release --locked --target "${RUST_TARGET}"
-          # Keep the packaging steps target-agnostic.
+          # Keep the packaging steps target-agnostic. The default `target/release`
+          # directory does not exist on a cross-compile job because the plain
+          # `cargo build --release` step is skipped.
+          mkdir -p target/release
           cp "target/${RUST_TARGET}/release/${BIN}" target/release/
           file "target/release/${BIN}"
 

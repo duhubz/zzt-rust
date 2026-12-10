@@ -8,6 +8,16 @@ set -eu
 
 VERSION="${1:?usage: build-deb.sh <version> [output-dir]}"
 VERSION="${VERSION#v}"
+# `dpkg-deb` requires a version that starts with a digit. A manual
+# `workflow_dispatch` run passes the branch name (`main`), so prefix a
+# non-numeric value instead of failing the dry run.
+case "${VERSION}" in
+  [0-9]*) ;;
+  *) VERSION="0.0.0~${VERSION}" ;;
+esac
+# Debian versions allow only alphanumerics and `. + - ~`; map anything else
+# (for example `/` or `_` from a feature-branch name) to `~`.
+VERSION="$(printf '%s' "${VERSION}" | tr -c 'A-Za-z0-9.+~-' '~')"
 OUT_DIR="${2:-dist}"
 BIN="target/release/zzt-rust"
 ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
