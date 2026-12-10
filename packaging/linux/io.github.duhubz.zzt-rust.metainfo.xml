@@ -3,6 +3,18 @@
   <id>io.github.duhubz.zzt-rust</id>
   <name>zzt-rust</name>
   <summary>Modern cross-platform Rust port of ZZT 3.2 (1991)</summary>
+  <keywords>
+    <keyword>zzt</keyword>
+    <keyword>dos</keyword>
+    <keyword>ms-dos</keyword>
+    <keyword>retro</keyword>
+    <keyword>retrogaming</keyword>
+    <keyword>text adventure</keyword>
+    <keyword>ega</keyword>
+    <keyword>cp437</keyword>
+    <keyword>game editor</keyword>
+    <keyword>zzt-oop</keyword>
+  </keywords>
   <developer id="io.github.duhubz">
     <name>duhubz</name>
   </developer>
